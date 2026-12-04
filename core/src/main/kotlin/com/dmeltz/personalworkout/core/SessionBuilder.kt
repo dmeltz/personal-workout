@@ -16,11 +16,14 @@ data class SessionPlan(
     val exerciseIds: List<String>,
     /** Exercises that start today. Some may not be in today's session (the first session starts several). */
     val startIds: List<String>,
-    val minutes: Int,
-)
+    /** About how long the whole workout takes: the warm-up, then every exercise with its rests. */
+    val seconds: Int,
+) {
+    val minutes: Int get() = (seconds + 30) / 60
+}
 
 object SessionBuilder {
-    /** Exercise time to fill with muscles that are nearly due, not counting the warm-up (about 2 minutes). Due muscles always get in. */
+    /** Exercise time to fill with muscles that are nearly due, not counting the warm-up (about 4 minutes). Due muscles always get in. */
     const val NORMAL_SECONDS = 12 * 60
     const val LIGHT_SECONDS = 7 * 60
     const val MIN_EXERCISES = 3
@@ -92,6 +95,15 @@ object SessionBuilder {
         val perSet = (if (ex.measure == Measure.REPS) s.target * 3 else s.target) * (if (ex.perSide(s.variation)) 2 else 1) + 5
         return s.sets * perSet + (s.sets - 1) * ex.rest + 30
     }
+
+    /**
+     * About how long a workout of [exercises] takes on [day]: the day's whole warm-up (joint moves and
+     * yoga) plus each exercise at its target with its rests. The home screen and the workout's plan
+     * both show this, so they agree.
+     */
+    fun totalSeconds(library: Library, state: AppState, exercises: List<Exercise>, day: Day): Int =
+        library.warmupFor(day).sumOf { it.seconds } +
+            exercises.sumOf { seconds(it, state.exerciseState(it.id) ?: state.initialState(it, day)) }
 
     /**
      * Exercises that start today. The first session starts every intro 1 exercise, even ones not
@@ -213,7 +225,6 @@ object SessionBuilder {
         ordered += cooldown(library, state, ordered, today)
         val cooldown = ordered.filter { it.group == Group.FLEXIBILITY }
         starting += cooldown.filter { state.exerciseState(it.id) == null && it !in starting }
-        total = ordered.sumOf { seconds(it, stateOf(it)) }
-        return SessionPlan(kind, ordered.map { it.id }, starting.map { it.id }, (total + 119) / 60 + 2)
+        return SessionPlan(kind, ordered.map { it.id }, starting.map { it.id }, totalSeconds(library, state, ordered, today))
     }
 }

@@ -344,6 +344,17 @@ object Progression {
         return if (groups.isEmpty()) null else groups.average()
     }
 
+    /**
+     * Records [day]'s level point again from [state], after a log of that day was corrected. Only the
+     * newest point is redone (a later day's point was built on the old result and stays), and only
+     * when [day] already has one. The workout summary and Past workouts both correct through here.
+     */
+    fun relevel(library: Library, state: AppState, day: Day): AppState {
+        if (state.levelHistory.lastOrNull()?.day != day) return state
+        val point = levelPoint(library, state, day) ?: return state
+        return state.copy(levelHistory = state.levelHistory.dropLast(1) + point)
+    }
+
     fun levelPoint(library: Library, state: AppState, day: Day): LevelPoint? {
         val overall = overallLevel(library, state) ?: return null
         val groups = Group.entries.mapNotNull { g -> groupLevel(library, state, g)?.let { g.name to it } }.toMap()

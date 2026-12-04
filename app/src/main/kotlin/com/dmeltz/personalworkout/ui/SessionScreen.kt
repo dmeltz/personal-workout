@@ -24,6 +24,10 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Close
+import androidx.compose.material.icons.filled.Refresh
+import androidx.compose.material.icons.automirrored.filled.KeyboardArrowLeft
+import androidx.compose.material.icons.automirrored.filled.KeyboardArrowRight
+import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
@@ -133,7 +137,7 @@ fun SessionScreen(
     // "Start over" runs the current exercise again from its first set.
     var restarts by remember { mutableIntStateOf(0) }
 
-    // The overall clock: from "Start the workout" (or skipping the warm-up) until it is finished.
+    // The overall clock: from "Start the warm-up" (or skipping the warm-up) until it is finished.
     var endedAt by remember { mutableStateOf<Long?>(null) }
 
     // The screen stays on while training.
@@ -153,6 +157,8 @@ fun SessionScreen(
             finished = session
             endedAt = System.currentTimeMillis()
             speaker.stop()
+            // Said aloud too: the phone is often on the grass, out of sight.
+            if (state.readAloud) speaker.say("Workout done. Nice work.")
             update(Sessions.finish(library, state, day))
         }
     }
@@ -187,9 +193,8 @@ fun SessionScreen(
             )
         if (earlier != null) onRecordChanged(record) else onRecord(record)
         records[ex.id] = record
-        lastMessage = if (after.variation > before.variation) {
-            "Level up! Next time: ${ex.variation(after.variation).name}."
-        } else Mascot.logged(effort, System.currentTimeMillis())
+        // Worked out from the target before and after, so it always matches the numbers.
+        lastMessage = Mascot.logged(ex, before, after, effort, System.currentTimeMillis())
         update(next)
     }
 
@@ -260,16 +265,23 @@ fun SessionScreen(
             SessionClock(startedAt, endedAt, Modifier.padding(start = 12.dp))
             // Pause and continue: every countdown stops while paused.
             if (!done) {
-                TextButton(onClick = {
+                IconButton(onClick = {
                     paused.value = !paused.value
                     if (paused.value) speaker.stop()
-                }) { Text(if (paused.value) "▶" else "⏸", fontSize = 18.sp) }
+                }) {
+                    Icon(if (paused.value) AppIcons.Play else AppIcons.Pause, contentDescription = if (paused.value) "Continue" else "Pause")
+                }
             }
             // Read-aloud on or off.
-            TextButton(onClick = {
+            IconButton(onClick = {
                 if (state.readAloud) speaker.stop()
                 update(state.copy(readAloud = !state.readAloud))
-            }) { Text(if (state.readAloud) "🔊" else "🔇", fontSize = 18.sp) }
+            }) {
+                Icon(
+                    if (state.readAloud) AppIcons.VolumeOn else AppIcons.VolumeOff,
+                    contentDescription = if (state.readAloud) "Reading aloud: on" else "Reading aloud: off",
+                )
+            }
         }
         // Your music app's controls; its volume dips by itself while the app speaks.
         if (!done) MusicControls(Modifier.align(Alignment.End).padding(end = 8.dp))
@@ -278,11 +290,7 @@ fun SessionScreen(
             val inWorkout = session?.warmupDone == true
             val first = position == 0
             Column(Modifier.fillMaxWidth().padding(horizontal = 20.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                Button(
-                    onClick = { paused.value = false },
-                    modifier = Modifier.fillMaxWidth().height(52.dp),
-                    colors = ButtonDefaults.buttonColors(containerColor = Good, contentColor = Color(0xFF0B1B3A)),
-                ) { Text("▶  Continue", fontWeight = FontWeight.Bold) }
+                MainButton("Continue", onClick = { paused.value = false })
                 if (inWorkout) {
                     Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                         OutlinedButton(
@@ -292,14 +300,14 @@ fun SessionScreen(
                                 paused.value = false
                             },
                             enabled = !first,
-                            modifier = Modifier.weight(1f),
+                            modifier = Modifier.weight(1f).height(64.dp),
                             contentPadding = PaddingValues(horizontal = 4.dp),
-                        ) { Text("⏮ Back", maxLines = 1) }
+                        ) { PauseAction(Icons.AutoMirrored.Filled.KeyboardArrowLeft, "Previous exercise") }
                         OutlinedButton(
                             onClick = { restarts++; paused.value = false },
-                            modifier = Modifier.weight(1f),
+                            modifier = Modifier.weight(1f).height(64.dp),
                             contentPadding = PaddingValues(horizontal = 4.dp),
-                        ) { Text("↺ Start over", maxLines = 1) }
+                        ) { PauseAction(AppIcons.Replay, "Start over") }
                         OutlinedButton(
                             onClick = {
                                 exercise?.let { ex ->
@@ -311,20 +319,22 @@ fun SessionScreen(
                                 lastMessage = null
                                 paused.value = false
                             },
-                            modifier = Modifier.weight(1f),
+                            modifier = Modifier.weight(1f).height(64.dp),
                             contentPadding = PaddingValues(horizontal = 4.dp),
-                        ) { Text("Next ⏭", maxLines = 1) }
+                        ) { PauseAction(Icons.AutoMirrored.Filled.KeyboardArrowRight, "Skip exercise") }
                     }
                     Text(
-                        "Back: the previous exercise again; doing it replaces its result. " +
-                            "Start over: this exercise from its first set. Next: the same as Skip / " +
+                        "Previous exercise: do it again; that replaces its result. " +
+                            "Start over: this exercise from its first set. Skip exercise: the same as Skip / " +
                             "couldn't do it, or, for an exercise already done, keeps its result.",
                         style = MaterialTheme.typography.bodySmall,
                         color = MaterialTheme.colorScheme.outline,
                     )
                 }
-                OutlinedButton(onClick = { confirmRestart = true }, modifier = Modifier.fillMaxWidth()) {
-                    Text("⟲ Restart the whole workout")
+                OutlinedButton(onClick = { confirmRestart = true }, modifier = Modifier.fillMaxWidth().height(48.dp)) {
+                    Icon(Icons.Filled.Refresh, contentDescription = null, modifier = Modifier.size(18.dp))
+                    Spacer(Modifier.width(8.dp))
+                    Text("Restart the whole workout")
                 }
             }
         }
@@ -357,7 +367,7 @@ fun SessionScreen(
                 !session!!.warmupDone -> {
                     val todays = session.exerciseIds.mapNotNull { library.exercise(it) }
                     val warmup = library.warmupFor(session.day)
-                    TodaysPlan(todays, warmup, state, day)
+                    TodaysPlan(library, todays, warmup, state, day)
                     TodaysMuscles(todays)
                     key(restarts) {
                         WarmupView(
@@ -401,14 +411,18 @@ fun SessionScreen(
 /** Before the warm-up: the muscles today's session will work, on a body map. */
 @Composable
 private fun TodaysMuscles(exercises: List<Exercise>) {
-    val muscles = Progression.musclesOf(exercises)
+    // Only strength work counts as working a muscle (as in the plan table); muscles the cooldown only
+    // stretches get their own color.
+    val muscles = Progression.musclesOf(exercises.filter { it.group.strength })
+    val stretched = exercises.filter { !it.group.strength }.flatMap { it.primary }.filter { it !in muscles }
     Card(Modifier.fillMaxWidth()) {
-        Column(Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+        Column(Modifier.padding(CardPadding), verticalArrangement = Arrangement.spacedBy(8.dp)) {
             Text("Today's muscles", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
-            BodyMap(highlight(muscles), height = 170.dp)
+            BodyMap(highlight(muscles) + stretched.associateWith { StretchedMuscle }, height = 170.dp)
             Row(horizontalArrangement = Arrangement.spacedBy(16.dp)) {
                 LegendDot(PrimaryMuscle, "Main work")
                 LegendDot(SecondaryMuscle, "Also used")
+                if (stretched.isNotEmpty()) LegendDot(StretchedMuscle, "Only stretched")
             }
         }
     }
@@ -416,18 +430,19 @@ private fun TodaysMuscles(exercises: List<Exercise>) {
 
 /** Before the warm-up: today's exercises in order, with about how long each one takes. */
 @Composable
-private fun TodaysPlan(exercises: List<Exercise>, warmup: List<WarmupMove>, state: AppState, day: Day) {
+private fun TodaysPlan(library: Library, exercises: List<Exercise>, warmup: List<WarmupMove>, state: AppState, day: Day) {
     val rows = exercises.map { ex ->
         val es = state.exerciseState(ex.id) ?: state.initialState(ex, day)
         Triple(ex, es, SessionBuilder.seconds(ex, es))
     }
     val warmupSeconds = warmup.sumOf { it.seconds }
     Card(Modifier.fillMaxWidth()) {
-        Column(Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+        Column(Modifier.padding(CardPadding), verticalArrangement = Arrangement.spacedBy(8.dp)) {
             Row(verticalAlignment = Alignment.CenterVertically) {
                 Text("Today's plan", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold, modifier = Modifier.weight(1f))
                 Text(
-                    "About ${aboutMinutes(warmupSeconds + rows.sumOf { it.third })}",
+                    // The same estimate as on the home screen.
+                    "About ${aboutMinutes(SessionBuilder.totalSeconds(library, state, exercises, day))}",
                     style = MaterialTheme.typography.titleSmall,
                     fontWeight = FontWeight.Bold,
                     color = Good,
@@ -439,11 +454,11 @@ private fun TodaysPlan(exercises: List<Exercise>, warmup: List<WarmupMove>, stat
                 if (ex.group == Group.FLEXIBILITY && rows.getOrNull(i - 1)?.first?.group != Group.FLEXIBILITY) {
                     Text("Cooldown stretches", style = MaterialTheme.typography.labelLarge, color = groupColors.getValue(Group.FLEXIBILITY))
                 }
-                val amount = if (es.sets == 1) ex.amount(es.variation, es.target) + " hold" else "${es.sets} × ${ex.amount(es.variation, es.target)}"
+                val amount = ex.dose(es.variation, es.sets, es.target)
                 PlanRow("${i + 1}. ${ex.variation(es.variation).name}", amount, seconds, ex.figureAt(es.variation))
             }
             Text(
-                "Times include the rests between sets. Once the warm-up is done, the workout runs by itself. ⏸ at the top pauses it, and from there you can go back, start over or skip ahead. Play music from any app (♪ YouTube Music opens it): it gets quieter while I speak, and the buttons next to it skip or pause it.",
+                "Times include the rests between sets. Once the warm-up is done, the workout runs by itself. Pause at the top stops it, and from there you can go to the previous exercise, start over or skip one. Play music from any app (YouTube Music opens it): it gets quieter while I speak, and the buttons next to it skip or pause the song.",
                 style = MaterialTheme.typography.bodySmall,
                 color = MaterialTheme.colorScheme.outline,
             )
@@ -467,20 +482,13 @@ private fun PlanRow(name: String, detail: String, seconds: Int, figure: String? 
     }
 }
 
-/** Seconds as minutes, to the nearest half: "2½ min". */
-private fun aboutMinutes(seconds: Int): String {
-    val halves = ((seconds + 15) / 30).coerceAtLeast(1)
-    val whole = if (halves / 2 > 0) "${halves / 2}" else ""
-    return whole + (if (halves % 2 == 1) "½" else "") + " min"
-}
-
 /** The muscles one exercise works, as a small body map and a line of text. */
 @Composable
 fun ExerciseMuscles(ex: Exercise) {
     Card(Modifier.fillMaxWidth()) {
-        Column(Modifier.padding(12.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+        Column(Modifier.padding(CardPadding), verticalArrangement = Arrangement.spacedBy(6.dp)) {
             BodyMap(highlight(Progression.musclesOf(listOf(ex))), height = 120.dp)
-            Text(musclesText(ex.primary, ex.secondary), style = MaterialTheme.typography.bodyMedium)
+            Text(musclesText(ex.primary, ex.secondary, stretch = !ex.group.strength), style = MaterialTheme.typography.bodyMedium)
         }
     }
 }
@@ -523,8 +531,11 @@ private fun WarmupView(moves: List<WarmupMove>, speak: (String) -> Unit, onStart
             moves.forEachIndexed { i, m ->
                 val current = i == index
                 Row(verticalAlignment = Alignment.CenterVertically) {
+                    if (m.yoga) {
+                        Icon(AppIcons.Yoga, contentDescription = "Yoga", modifier = Modifier.size(18.dp).padding(end = 4.dp), tint = groupColors.getValue(Group.FLEXIBILITY))
+                    }
                     Text(
-                        if (m.yoga) "🧘 ${m.name}" else m.name,
+                        m.name,
                         style = MaterialTheme.typography.bodyLarge,
                         fontWeight = if (current) FontWeight.Bold else FontWeight.Normal,
                         color = if (i < index) MaterialTheme.colorScheme.outline else MaterialTheme.colorScheme.onSurface,
@@ -536,11 +547,10 @@ private fun WarmupView(moves: List<WarmupMove>, speak: (String) -> Unit, onStart
         }
     }
     if (index < 0) {
-        Button(onClick = { onStart(); index = 0 }, modifier = Modifier.fillMaxWidth().height(52.dp)) { Text("Start the workout") }
+        // This starts the warm-up and the workout clock; the home screen's button only opened this page.
+        MainButton("Start the warm-up", onClick = { onStart(); index = 0 })
     }
-    OutlinedButton(onClick = { onDone() }, modifier = Modifier.fillMaxWidth().height(48.dp)) {
-        Text(if (index < 0) "Already warm, skip it" else "Done, let's train")
-    }
+    SecondButton(if (index < 0) "Already warm, skip it" else "Done, let's train", onClick = { onDone() })
 }
 
 @Composable
@@ -588,16 +598,19 @@ private fun ExerciseView(
     LaunchedEffect(step) {
         if (!readAloud) return@LaunchedEffect
         when {
-            step == feelStep -> cue("Feedback")
-            step >= 0 && step % 2 == 0 -> cue("Start set ${step / 2 + 1}")
+            // The same words as on the screen.
+            step == feelStep -> cue("How did it feel?")
+            step >= 0 && step % 2 == 0 -> cue(if (es.sets == 1) "Start the hold" else "Start set ${step / 2 + 1}")
             step > 0 -> cue("Rest")
         }
     }
 
     Row(verticalAlignment = Alignment.CenterVertically) {
+        // Which exercise of how many is in the bar at the top; here only what kind it is.
         Text(
-            "${ex.group.short} · exercise ${position + 1} of $planned",
+            if (ex.group.strength) ex.group.label else "Cooldown stretch",
             style = MaterialTheme.typography.labelLarge,
+            color = groupColors.getValue(ex.group),
             modifier = Modifier.weight(1f),
         )
         if (es.times == 0) {
@@ -615,37 +628,43 @@ private fun ExerciseView(
     if (es.times == 0) PipSays(Mood.CALM, Mascot.newExercise(), size = 48.dp)
     Text(v.name, style = MaterialTheme.typography.headlineSmall, fontWeight = FontWeight.Bold)
     if (v.name != ex.title) Text(ex.title, style = MaterialTheme.typography.titleSmall, color = MaterialTheme.colorScheme.outline)
+    // On the hardest variation at the top of its range: said here, not only on the exercise page.
+    if (Progression.atTop(ex, es)) TopOfLadderNote(ex)
     if (step == INTRO) IntroCountdown { step = 0 }
     ex.figureAt(es.variation).let { name -> key(name) { FigureViews(name, 190.dp) } }
     // How to do it and the form cues, right under the figure.
     Text(v.how, style = MaterialTheme.typography.bodyLarge)
     Card(Modifier.fillMaxWidth()) {
-        Column(Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+        Column(Modifier.padding(CardPadding), verticalArrangement = Arrangement.spacedBy(6.dp)) {
             Text("Form", style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.Bold)
             ex.cuesAt(es.variation).forEach { Text("• $it", style = MaterialTheme.typography.bodyMedium) }
             ex.equipment?.let { Text("Needs: $it", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.outline) }
         }
     }
     TextButton(onClick = { speak(spoken) }, contentPadding = androidx.compose.foundation.layout.PaddingValues(0.dp)) {
-        Text("🔊 Read the instructions aloud")
+        Icon(AppIcons.VolumeOn, contentDescription = null, modifier = Modifier.size(18.dp))
+        Spacer(Modifier.width(6.dp))
+        Text("Read the instructions aloud")
     }
     ExerciseMuscles(ex)
     Card(
         Modifier.fillMaxWidth(),
         colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.primaryContainer),
     ) {
-        Column(Modifier.padding(14.dp), horizontalAlignment = Alignment.CenterHorizontally) {
+        Column(Modifier.padding(CardPadding), horizontalAlignment = Alignment.CenterHorizontally) {
             Text(
-                "${es.sets} sets × ${ex.amount(es.variation, es.target)}",
+                ex.dose(es.variation, es.sets, es.target),
                 fontSize = 28.sp,
                 fontWeight = FontWeight.Bold,
                 color = MaterialTheme.colorScheme.onPrimaryContainer,
             )
+            // A single hold has no rest to mention.
+            val rest = if (es.sets > 1) "Rest ${ex.rest} s between sets. " else ""
             Text(
                 if (ex.measure == Measure.REPS) {
-                    "Rest ${ex.rest} s between sets. End each set when you could still do 1 or 2 more good reps, not at total failure."
+                    "${rest}End each set when you could still do 1 or 2 more good reps, not at total failure."
                 } else {
-                    "Rest ${ex.rest} s between sets. Hold for the target time; stop early if your form breaks, and log what you held."
+                    "${rest}Hold for the target time; stop early if your form breaks, and log what you held."
                 },
                 style = MaterialTheme.typography.bodySmall,
                 textAlign = TextAlign.Center,
@@ -667,6 +686,7 @@ private fun ExerciseView(
     LastTime(ex, es, previous)
     Text(
         when {
+            ex.measure != Measure.REPS && es.sets == 1 -> "The hold starts by itself"
             ex.measure != Measure.REPS -> "Sets: each hold starts by itself"
             v.tempo.isNotEmpty() -> "Sets: the app counts each slow rep"
             else -> "Sets: tap Done after each one"
@@ -685,7 +705,7 @@ private fun ExerciseView(
     sets.forEachIndexed { i, value ->
         if (i > 0) RestRow(ex.rest, active = step == 2 * i - 1) { step = 2 * i }
         SetRow(
-            i + 1, value, ex.measure,
+            if (es.sets == 1 && ex.measure == Measure.SECONDS) "Hold" else "Set ${i + 1}", value, ex.measure,
             step = if (ex.measure == Measure.REPS) 1 else 5,
             perSide = ex.perSide(es.variation),
             switchSides = ex.sidesAt(es.variation) == Sides.EACH,
@@ -710,10 +730,11 @@ private fun ExerciseView(
     fun nextTime(effort: Effort): String {
         val done = if (effort == Effort.SKIPPED) emptyList() else sets.toList()
         val next = Progression.apply(ex, es, done, effort, es.lastDone)
-        val amount = ex.amount(next.variation, next.target)
+        val amount = ex.dose(next.variation, next.sets, next.target)
         return when {
             next.variation > es.variation -> "Level up! Next: ${ex.variation(next.variation).name}, $amount"
             next.variation < es.variation -> "Back to ${ex.variation(next.variation).name}, $amount"
+            Progression.atTop(ex, next) -> "Top of the ladder: $amount"
             next.target > es.target -> "Next time up to $amount"
             next.target < es.target -> "Next time down to $amount"
             else -> "Next time the same, $amount"
@@ -721,9 +742,9 @@ private fun ExerciseView(
     }
     Row(Modifier.fillMaxWidth().showWhen(step == feelStep), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
         for ((label, color, effort) in listOf(
-            Triple("Easy", Good, Effort.EASY),
-            Triple("OK", Brand, Effort.OK),
-            Triple("Hard", Color(0xFFFFB066), Effort.HARD),
+            Triple("Easy", effortColor(Effort.EASY), Effort.EASY),
+            Triple("OK", effortColor(Effort.OK), Effort.OK),
+            Triple("Hard", effortColor(Effort.HARD), Effort.HARD),
         )) {
             Column(Modifier.weight(1f), horizontalAlignment = Alignment.CenterHorizontally) {
                 EffortButton(label, color, Modifier.fillMaxWidth()) { onLog(sets.toList(), effort) }
@@ -744,9 +765,7 @@ private fun ExerciseView(
             color = Good,
         )
     }
-    OutlinedButton(onClick = { onLog(emptyList(), Effort.SKIPPED) }, modifier = Modifier.fillMaxWidth()) {
-        Text("Skip / couldn't do it")
-    }
+    SecondButton("Skip / couldn't do it", onClick = { onLog(emptyList(), Effort.SKIPPED) })
     Text(
         "Skip: ${nextTime(Effort.SKIPPED).replaceFirstChar { it.lowercase() }}. Easy moves you up faster, OK a little, Hard keeps the target where you reached.",
         style = MaterialTheme.typography.bodySmall,
@@ -810,7 +829,8 @@ private fun Modifier.showWhen(active: Boolean): Modifier {
  */
 @Composable
 private fun SetRow(
-    number: Int,
+    /** "Set 1", or "Hold" for a single hold. */
+    label: String,
     value: Int,
     measure: Measure,
     step: Int,
@@ -909,7 +929,7 @@ private fun SetRow(
     }
     StepCard(highlight = active, modifier = Modifier.showWhen(active)) {
         Column(Modifier.width(64.dp)) {
-            Text("Set $number", style = MaterialTheme.typography.bodyLarge)
+            Text(label, style = MaterialTheme.typography.bodyLarge)
             if (perSide) {
                 val bySide = repsBySide && active
                 Text(
@@ -1029,7 +1049,7 @@ private fun LastTime(ex: Exercise, es: ExerciseState, previous: List<WorkoutReco
     val format = java.time.format.DateTimeFormatter.ofPattern("EEE d MMM")
     val last = previous.last()
     Card(Modifier.fillMaxWidth()) {
-        Column(Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+        Column(Modifier.padding(CardPadding), verticalArrangement = Arrangement.spacedBy(4.dp)) {
             Text("Previous sessions", style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.Bold)
             for (r in previous.takeLast(3).reversed()) {
                 Row {
@@ -1042,16 +1062,8 @@ private fun LastTime(ex: Exercise, es: ExerciseState, previous: List<WorkoutReco
                     Text(effortLabel(r.effort), color = effortColor(r.effort), style = MaterialTheme.typography.bodyMedium)
                 }
             }
-            val now = "${es.sets} × ${ex.amount(es.variation, es.target)}"
-            val why = when {
-                es.variation > last.variationIndex -> "You topped the range last time, so today moves up to ${ex.variation(es.variation).name}."
-                es.variation < last.variationIndex -> "Last time was too much, so today steps back to ${ex.variation(es.variation).name}."
-                last.effort == Effort.EASY -> "It felt easy last time, so today's target goes up: $now."
-                last.effort == Effort.OK -> "It felt OK last time, so a small step up: $now."
-                last.effort == Effort.HARD -> "It felt hard last time, so the target holds or eases: $now."
-                else -> "You skipped it last time, so today is easier: $now."
-            }
-            Text(why, style = MaterialTheme.typography.bodyMedium, color = Brand)
+            // Worked out from the numbers (and a level set by hand since is said so), not guessed from the feeling.
+            Text(Mascot.whyToday(ex, last, es), style = MaterialTheme.typography.bodyMedium, color = Brand)
         }
     }
 }
@@ -1115,7 +1127,7 @@ private fun instructions(ex: Exercise, es: ExerciseState): String = buildString 
     val v = ex.variation(es.variation)
     append(v.name).append(". ")
     append(v.how).append(' ')
-    append("${es.sets} sets of ${ex.amount(es.variation, es.target)}. ")
+    append(ex.doseSpoken(es.variation, es.sets, es.target)).append(". ")
     ex.sidesHow(es.variation, es.target)?.let { append(it).append(' ') }
     ex.cuesAt(es.variation).forEach { append(it).append(' ') }
 }
@@ -1135,13 +1147,13 @@ private fun DoneView(
     Text("Workout done", style = MaterialTheme.typography.headlineMedium, fontWeight = FontWeight.Bold)
     PipSays(
         Mood.HAPPY,
-        session?.let { Mascot.sessionDone(it, library) } ?: "Nice work.",
+        session?.let { Mascot.sessionDone(it, library, state) } ?: "Nice work.",
         size = 96.dp,
     )
     Text("Time: ${clock(elapsed)}", style = MaterialTheme.typography.titleMedium)
-    Text("Streak: ${state.streak(day)} days", style = MaterialTheme.typography.titleMedium)
+    Text("Streak: ${Mascot.days(state.streak(day))}", style = MaterialTheme.typography.titleMedium)
     Progression.overallLevel(library, state)?.let {
-        Text("Overall level: %.2f".format(it), style = MaterialTheme.typography.titleMedium)
+        Text("Overall level: ${levelText(it)}", style = MaterialTheme.typography.titleMedium)
     }
     if (logged.isNotEmpty()) {
         Text("Your log", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
@@ -1153,7 +1165,7 @@ private fun DoneView(
         logged.forEachIndexed { i, l -> key(l.ex.id) { LoggedRow(l.ex, l.record) { sets, effort -> onCorrect(i, sets, effort) } } }
     }
     Spacer(Modifier.height(12.dp))
-    Button(onClick = onFinish, modifier = Modifier.fillMaxWidth().height(52.dp)) { Text("Finish") }
+    MainButton("Finish", onClick = onFinish)
 }
 
 /** One logged exercise on the summary, with an editor for its sets and how it felt. */
@@ -1164,8 +1176,10 @@ fun LoggedRow(ex: Exercise, r: WorkoutRecord, title: String = r.variation, onDel
         mutableStateListOf<Int>().apply { addAll(r.done.ifEmpty { List(r.setsPlanned) { r.target } }) }
     }
     var effort by remember(editing) { mutableStateOf(r.effort) }
+    val nextIndex = ex.variations.indexOfFirst { it.name == r.nextVariation }.coerceAtLeast(0)
+    val atTop = nextIndex == ex.variations.lastIndex && r.nextTarget >= ex.variation(nextIndex).max
     Card(Modifier.fillMaxWidth()) {
-        Column(Modifier.padding(12.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+        Column(Modifier.padding(CardPadding), verticalArrangement = Arrangement.spacedBy(6.dp)) {
             Row(verticalAlignment = Alignment.CenterVertically) {
                 Column(Modifier.weight(1f)) {
                     Text(title, style = MaterialTheme.typography.bodyLarge, fontWeight = FontWeight.Bold)
@@ -1179,16 +1193,18 @@ fun LoggedRow(ex: Exercise, r: WorkoutRecord, title: String = r.variation, onDel
                 if (!editing) TextButton(onClick = { editing = true }) { Text("Edit") }
             }
             Text(
-                "Next time: ${r.nextVariation}, ${r.nextSets} × ${r.nextTarget} ${ex.unit}" + if (r.perSide) " per side" else "",
+                "Next time: ${r.nextVariation}, ${ex.dose(nextIndex, r.nextSets, r.nextTarget)}" +
+                    if (atTop) ". Top of the ladder: tell Claude in the project." else "",
                 style = MaterialTheme.typography.bodySmall,
-                color = Brand,
+                fontWeight = if (atTop) FontWeight.Bold else FontWeight.Normal,
+                color = if (atTop) groupColors.getValue(ex.group) else Brand,
             )
             if (editing) {
                 if (effort != Effort.SKIPPED) {
                     val step = if (ex.measure == Measure.REPS) 1 else 5
                     sets.forEachIndexed { i, value ->
                         Row(verticalAlignment = Alignment.CenterVertically) {
-                            Text("Set ${i + 1}", modifier = Modifier.width(56.dp))
+                            Text(if (sets.size == 1 && ex.measure == Measure.SECONDS) "Hold" else "Set ${i + 1}", modifier = Modifier.width(56.dp))
                             FilledTonalButton(onClick = { sets[i] = (value - step).coerceAtLeast(0) }) { Text("−") }
                             Text(
                                 if (ex.measure == Measure.REPS) "$value" else "$value s",
@@ -1220,10 +1236,12 @@ fun LoggedRow(ex: Exercise, r: WorkoutRecord, title: String = r.variation, onDel
                         }
                     }
                 }
-                Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                    OutlinedButton(onClick = { editing = false }, modifier = Modifier.weight(1f)) { Text("Cancel") }
-                    Button(onClick = { onSave(sets.toList(), effort); editing = false }, modifier = Modifier.weight(1f)) { Text("Save") }
-                }
+                val original = r.done.ifEmpty { List(r.setsPlanned) { r.target } }
+                SaveCancelRow(
+                    onCancel = { editing = false },
+                    onSave = { onSave(sets.toList(), effort); editing = false },
+                    canSave = effort != r.effort || (effort != Effort.SKIPPED && sets.toList() != original),
+                )
                 if (onDelete != null) {
                     TextButton(onClick = onDelete, modifier = Modifier.fillMaxWidth()) { Text("Delete this exercise from the log", color = Bad) }
                 }
@@ -1238,5 +1256,29 @@ private fun beep(short: Boolean = false) {
         val tone = ToneGenerator(AudioManager.STREAM_MUSIC, 90)
         tone.startTone(ToneGenerator.TONE_PROP_BEEP, if (short) 150 else 600)
         android.os.Handler(android.os.Looper.getMainLooper()).postDelayed({ tone.release() }, 800)
+    }
+}
+
+/** One button of the pause panel: an icon over its name. */
+@Composable
+private fun PauseAction(icon: ImageVector, label: String) {
+    Column(horizontalAlignment = Alignment.CenterHorizontally) {
+        Icon(icon, contentDescription = null, modifier = Modifier.size(20.dp))
+        Text(label, style = MaterialTheme.typography.labelMedium, textAlign = TextAlign.Center, maxLines = 2)
+    }
+}
+
+/** The exercise is on its hardest variation at the top of the range: time to decide with Claude. */
+@Composable
+private fun TopOfLadderNote(ex: Exercise) {
+    Card(
+        Modifier.fillMaxWidth(),
+        colors = CardDefaults.cardColors(containerColor = groupColors.getValue(ex.group).copy(alpha = 0.18f)),
+    ) {
+        Row(Modifier.padding(CardPadding), verticalAlignment = Alignment.CenterVertically) {
+            Icon(AppIcons.Flag, contentDescription = null, tint = groupColors.getValue(ex.group), modifier = Modifier.size(22.dp))
+            Spacer(Modifier.width(10.dp))
+            Text("Top of the ladder. ${Mascot.topOfLadder(ex)}", style = MaterialTheme.typography.bodyMedium, fontWeight = FontWeight.Bold)
+        }
     }
 }

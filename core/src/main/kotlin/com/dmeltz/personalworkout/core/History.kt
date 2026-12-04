@@ -56,7 +56,20 @@ object History {
             nextSets = after.sets,
         )
         if (!drives(ex, state, records, r)) return state to record
-        return state.copy(exercises = state.exercises + (ex.id to after)) to record
+        // The same as a correction on the workout summary: the muscle group's last training day
+        // and that day's level point follow the corrected log.
+        val g = ex.group.name
+        val others = records.filter { !same(it, r) && it.group == ex.group && it.effort != Effort.SKIPPED }
+        val lastOther = others.maxOfOrNull { it.day }
+        val groupDay = listOfNotNull(lastOther, r.day.takeIf { effort != Effort.SKIPPED }).maxOrNull()
+        val groups = when {
+            // Only the most recent training day of the group can change.
+            (state.groupLastTrained[g] ?: Long.MIN_VALUE) > r.day -> state.groupLastTrained
+            groupDay == null -> state.groupLastTrained - g
+            else -> state.groupLastTrained + (g to groupDay)
+        }
+        val edited = state.copy(exercises = state.exercises + (ex.id to after), groupLastTrained = groups)
+        return Progression.relevel(library, edited, r.day) to record
     }
 
     /**

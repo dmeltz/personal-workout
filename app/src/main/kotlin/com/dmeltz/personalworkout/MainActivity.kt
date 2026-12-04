@@ -22,7 +22,6 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.core.content.FileProvider
 import com.dmeltz.personalworkout.core.AppState
-import com.dmeltz.personalworkout.core.DayKind
 import com.dmeltz.personalworkout.core.History
 import com.dmeltz.personalworkout.core.SessionBuilder
 import com.dmeltz.personalworkout.core.Sessions
@@ -43,7 +42,8 @@ sealed interface Screen {
     data object Home : Screen
     data class Session(val openedAt: Long) : Screen
     data object Progress : Screen
-    data class Exercise(val id: String) : Screen
+    /** [variation]: the variation to show first, as planned in a cell of the plan table; null for the current one. */
+    data class Exercise(val id: String, val variation: Int? = null) : Screen
     data object Settings : Screen
     data object History : Screen
 }
@@ -100,10 +100,9 @@ class MainActivity : ComponentActivity() {
                     Screen.Home -> HomeScreen(
                         state = state,
                         library = repo.library,
-                        onStart = { anyway ->
+                        onStart = {
                             val day = today()
-                            val kind = if (anyway) DayKind.NORMAL else SessionBuilder.dayKind(state, day)
-                            val plan = SessionBuilder.build(repo.library, state, day, kind)
+                            val plan = SessionBuilder.build(repo.library, state, day)
                             update(Sessions.start(repo.library, state, plan, day))
                             push(Screen.Session(System.currentTimeMillis()))
                         },
@@ -134,12 +133,13 @@ class MainActivity : ComponentActivity() {
                         library = repo.library,
                         records = remember(screen, state) { repo.records() },
                         onState = ::update,
-                        onExercise = { push(Screen.Exercise(it)) },
+                        onExercise = { id, variation -> push(Screen.Exercise(id, variation)) },
                         onHistory = { push(Screen.History) },
                         onBack = ::pop,
                     )
                     is Screen.Exercise -> ExerciseScreen(
                         exercise = repo.library.exercise(screen.id)!!,
+                        planned = screen.variation,
                         state = state,
                         library = repo.library,
                         records = remember(screen.id) { repo.records().filter { it.exerciseId == screen.id } },

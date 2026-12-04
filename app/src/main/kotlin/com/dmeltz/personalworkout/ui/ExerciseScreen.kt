@@ -31,7 +31,13 @@ import com.dmeltz.personalworkout.core.AppState
 import com.dmeltz.personalworkout.core.Effort
 import com.dmeltz.personalworkout.core.Exercise
 import com.dmeltz.personalworkout.core.Figures
+import com.dmeltz.personalworkout.core.Levels
 import com.dmeltz.personalworkout.core.Library
+import com.dmeltz.personalworkout.today
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.Edit
+import androidx.compose.material3.Icon
+import androidx.compose.foundation.layout.size
 import com.dmeltz.personalworkout.core.Measure
 import com.dmeltz.personalworkout.core.Progression
 import com.dmeltz.personalworkout.core.WorkoutRecord
@@ -46,11 +52,16 @@ fun ExerciseScreen(
     state: AppState,
     library: Library,
     records: List<WorkoutRecord>,
+    /** Opened from a plan table cell: the variation that cell showed, shown first here. */
+    planned: Int? = null,
     onState: (AppState) -> Unit,
     onBack: () -> Unit,
 ) {
     val s = state.exerciseState(exercise.id)
-    val shownVariation = s?.variation ?: state.startLevels[exercise.id]?.variation ?: exercise.start
+    // Where it starts when not started yet: the level set by hand, or the library's start.
+    val start = Levels.current(state, exercise, today())
+    val current = s?.variation ?: start.variation
+    val shownVariation = planned?.coerceIn(exercise.variations.indices) ?: current
     val color = groupColors.getValue(exercise.group)
     Page(title = exercise.title, onBack = onBack) { padding ->
         Column(
@@ -60,10 +71,17 @@ fun ExerciseScreen(
             Text(exercise.group.label, style = MaterialTheme.typography.labelLarge)
             // The figure for the variation you are on (or will start with).
             FigureViews(exercise.figureAt(shownVariation), 170.dp)
+            if (shownVariation != current) {
+                Text(
+                    "Shown: the variation planned for that day. You are on ${exercise.variation(current).name} now.",
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.outline,
+                )
+            }
             // How to do it, right under the figure.
             val v = exercise.variation(shownVariation)
             Card(Modifier.fillMaxWidth()) {
-                Column(Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                Column(Modifier.padding(CardPadding), verticalArrangement = Arrangement.spacedBy(6.dp)) {
                     Text(v.name, style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
                     Text(v.how, style = MaterialTheme.typography.bodyMedium)
                     Text("Form", style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.Bold)
@@ -80,27 +98,33 @@ fun ExerciseScreen(
             ) {
                 if (s != null) {
                     Text(
-                        "Level %.2f · now ${s.sets} × ${exercise.amount(s.variation, s.target)}".format(Progression.level(exercise, s)),
+                        "Level ${levelText(Progression.level(exercise, s))} · now ${exercise.dose(s.variation, s.sets, s.target)}",
                         style = MaterialTheme.typography.titleMedium,
                         fontWeight = FontWeight.Bold,
                         color = color,
                         modifier = Modifier.weight(1f),
                     )
                 } else {
-                    Text("Not started yet. It joins your plan in its turn.", style = MaterialTheme.typography.bodyMedium, modifier = Modifier.weight(1f))
+                    Text(
+                        "Not started yet. Starts at ${exercise.variation(start.variation).name}, " +
+                            "${exercise.dose(start.variation, start.sets, start.target)}, when its turn comes.",
+                        style = MaterialTheme.typography.bodyMedium,
+                        modifier = Modifier.weight(1f),
+                    )
                 }
-                Text("✎ Set", style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.primary)
+                Icon(Icons.Filled.Edit, contentDescription = null, tint = MaterialTheme.colorScheme.primary, modifier = Modifier.size(16.dp))
+                Text(" Set", style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.primary)
             }
             if (settingLevel) MyLevelDialog(exercise, state, library, onState) { settingLevel = false }
             Card(Modifier.fillMaxWidth()) {
-                Column(Modifier.padding(14.dp)) { LadderDetail(exercise, s) }
+                Column(Modifier.padding(CardPadding)) { LadderDetail(exercise, s, start) }
             }
 
             Text("Variations, easiest first", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
             Card(Modifier.fillMaxWidth()) {
-                Column(Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                Column(Modifier.padding(CardPadding), verticalArrangement = Arrangement.spacedBy(10.dp)) {
                     exercise.variations.forEachIndexed { i, v ->
-                        val current = s?.variation == i
+                        val here = current == i
                         Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
                             // Each variation's own figure, in its main view.
                             Figures.views(exercise.figureAt(i)).firstOrNull()?.let { f ->
@@ -108,9 +132,10 @@ fun ExerciseScreen(
                             }
                             Column(Modifier.weight(1f)) {
                                 Text(
-                                    "${i + 1}. ${v.name}  (${v.min}–${exercise.amount(i, v.max)})" + if (current) "  ← you are here" else "",
-                                    fontWeight = if (current) FontWeight.Bold else FontWeight.Normal,
-                                    color = if (current) color else MaterialTheme.colorScheme.onSurface,
+                                    "${i + 1}. ${v.name}  (${v.min}–${exercise.amount(i, v.max)})" +
+                                        if (here) (if (s != null) "  ← you are here" else "  ← you start here") else "",
+                                    fontWeight = if (here) FontWeight.Bold else FontWeight.Normal,
+                                    color = if (here) color else MaterialTheme.colorScheme.onSurface,
                                 )
                                 Text(v.how, style = MaterialTheme.typography.bodySmall)
                                 v.cues.forEach { Text("• $it", style = MaterialTheme.typography.bodySmall) }
@@ -165,15 +190,7 @@ fun ExerciseScreen(
                                 style = MaterialTheme.typography.bodySmall,
                             )
                         }
-                        Text(
-                            r.effort.name.lowercase().replaceFirstChar { it.uppercase() },
-                            color = when (r.effort) {
-                                Effort.EASY -> Good
-                                Effort.OK -> Brand
-                                Effort.HARD -> Color(0xFFFFB066)
-                                Effort.SKIPPED -> Bad
-                            },
-                        )
+                        Text(effortLabel(r.effort), color = effortColor(r.effort))
                     }
                     HorizontalDivider()
                 }

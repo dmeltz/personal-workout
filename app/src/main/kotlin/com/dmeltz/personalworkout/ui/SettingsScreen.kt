@@ -26,8 +26,6 @@ import androidx.compose.material3.FilterChip
 import com.dmeltz.personalworkout.core.AppState
 import com.dmeltz.personalworkout.core.Library
 
-private val WEEKDAYS = listOf("Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun")
-
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
 fun SettingsScreen(
@@ -57,23 +55,6 @@ fun SettingsScreen(
                     onState(state.copy(reminderHour = hour, reminderMinute = minute, reminderEnabled = true))
                 }, state.reminderHour, state.reminderMinute, true).show()
             }) { Text("Change reminder time") }
-
-            HorizontalDivider()
-            Text("Rest days", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
-            Text("None by default: there's a workout every day. Planned rest days don't break your streak.")
-            FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                WEEKDAYS.forEachIndexed { i, name ->
-                    val wd = i + 1
-                    FilterChip(
-                        selected = wd in state.restWeekdays,
-                        onClick = {
-                            val days = if (wd in state.restWeekdays) state.restWeekdays - wd else (state.restWeekdays + wd).sorted()
-                            onState(state.copy(restWeekdays = days))
-                        },
-                        label = { Text(name) },
-                    )
-                }
-            }
 
             HorizontalDivider()
             SafetyCard(library.safety, onOk = null)

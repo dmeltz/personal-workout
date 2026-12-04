@@ -12,6 +12,7 @@ import com.dmeltz.personalworkout.R
 import com.dmeltz.personalworkout.Repository
 import com.dmeltz.personalworkout.currentMood
 import com.dmeltz.personalworkout.today
+import com.dmeltz.personalworkout.ui.levelText
 import com.dmeltz.personalworkout.ui.pipDrawable
 
 /** 2x1 home screen widget: Pip (angrier as the day goes by without training), streak and overall level. */
@@ -51,9 +52,7 @@ class StreakWidget : AppWidgetProvider() {
                     R.id.widget_grade,
                     when {
                         state.trainedOn(day) -> "Done today ✓"
-                        state.isCapoeira(day) -> "Capoeira day"
-                        state.isRestDay(day) -> "Rest day"
-                        else -> "Level " + (level?.let { "%.1f".format(it) } ?: "–")
+                        else -> "Level " + levelText(level)
                     },
                 )
                 setOnClickPendingIntent(R.id.widget_root, open)

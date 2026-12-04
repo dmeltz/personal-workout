@@ -26,18 +26,6 @@ object Mascot {
 
     fun greeting(mood: Mood, state: AppState, today: Day): String {
         val streak = state.streak(today)
-        if (state.isCapoeira(today) && !state.trainedOn(today)) {
-            return "Capoeira today: that counts for your streak. A short upper-body session is optional."
-        }
-        if (state.isRestDay(today) && !state.trainedOn(today)) {
-            return pick(
-                listOf(
-                    "Rest day. Muscles grow while you recover. Your streak is safe.",
-                    "Rest day today. A walk or some stretching is plenty.",
-                ),
-                today,
-            )
-        }
         return pick(
             when (mood) {
                 Mood.HAPPY -> listOf(
@@ -46,23 +34,23 @@ object Mascot {
                     "Good job today. Steady wins.",
                 )
                 Mood.CALM -> listOf(
-                    "Good morning! Fifteen minutes of training?",
+                    "Good morning! Ready for a short workout?",
                     "Morning! A short workout now and the day is yours.",
                     "Hi! Ready for today's workout?",
                 )
                 Mood.WAITING -> listOf(
                     "Still waiting for today's workout...",
-                    "It's afternoon already. Fifteen minutes?",
+                    "It's afternoon already. Time for today's workout?",
                     "Your exercises are ready when you are.",
                 )
                 Mood.ANNOYED -> listOf(
                     "Hey. The day is almost over. Workout time!",
-                    "I'm getting impatient. Just 15 minutes!",
-                    if (streak > 0) "Don't lose your $streak day streak!" else "Come on, let's start a streak today.",
+                    "I'm getting impatient. It's a short one!",
+                    if (streak > 0) "Don't lose your ${days(streak)} streak!" else "Come on, let's start a streak today.",
                 )
                 Mood.ANGRY -> listOf(
-                    if (streak > 0) "Your $streak day streak is in danger! Now, please!" else "It's late and we haven't trained. Now!",
-                    "I am NOT happy. Fifteen minutes. Go!",
+                    if (streak > 0) "Your ${days(streak)} streak is in danger! Now, please!" else "It's late and we haven't trained. Now!",
+                    "I am NOT happy. Today's workout. Go!",
                     "Grrr. Workout. Right now.",
                 )
             },
@@ -70,27 +58,91 @@ object Mascot {
         )
     }
 
+    /** "1 day" or "5 days". */
+    fun days(n: Int): String = if (n == 1) "1 day" else "$n days"
+
     fun newExercise(): String = "New exercise! Read the cues first, and start easy."
 
-    fun logged(effort: Effort, seed: Long): String = pick(
-        when (effort) {
-            Effort.EASY -> listOf("Easy? Then next time is a bit harder.", "Strong! I'll raise the target.")
-            Effort.OK -> listOf("Good, that's the right effort.", "Nice. A small step up next time.")
-            Effort.HARD -> listOf("Hard is fine. We'll hold here until it feels OK.", "Well fought. Same target next time.")
-            Effort.SKIPPED -> listOf("No problem. I'll make it easier next time.", "Skipped. I'll ease off this one.")
-        },
-        seed,
-    )
+    /** On the hardest variation with the target at its top. */
+    fun topOfLadder(ex: Exercise): String =
+        "You've reached the top of ${ex.title}. Tell Claude in the project and you'll decide together what comes next."
 
-    fun sessionDone(session: ActiveSession, library: Library): String {
+    /**
+     * What a log does to next time, in words, worked out from the target before and after it, so it
+     * always matches the numbers ("a step up" is never said when the target went down).
+     */
+    fun logged(ex: Exercise, before: ExerciseState, after: ExerciseState, effort: Effort, seed: Long): String {
+        val next = ex.dose(after.variation, after.sets, after.target)
+        return when {
+            after.variation > before.variation -> "Level up! Next time: ${ex.variation(after.variation).name}, $next."
+            after.variation < before.variation -> "That was a lot. Next time steps back to ${ex.variation(after.variation).name}, $next."
+            Progression.atTop(ex, after) -> topOfLadder(ex)
+            after.target > before.target -> pick(
+                when (effort) {
+                    Effort.EASY -> listOf("Strong! Next time up to $next.", "Easy? Then next time is a bit harder: $next.")
+                    else -> listOf("Good, that's the right effort. A small step up next time: $next.", "Nice. Next time: $next.")
+                },
+                seed,
+            )
+            after.target < before.target -> when (effort) {
+                Effort.SKIPPED -> pick(listOf("No problem. I'll make it easier next time: $next.", "Skipped. I'll ease off this one: $next."), seed)
+                Effort.HARD -> "Hard is fine. I'll ease off a little next time: $next."
+                else -> "Next time matches what you did: $next."
+            }
+            else -> when (effort) {
+                Effort.HARD -> pick(listOf("Hard is fine. We'll hold here until it feels OK: $next.", "Well fought. Same target next time: $next."), seed)
+                else -> "Same target next time: $next."
+            }
+        }
+    }
+
+    /**
+     * Why today's target is what it is, from the last log of the exercise and where it stands now.
+     * A level set by hand since that log is said so, instead of a reason the log doesn't give.
+     */
+    fun whyToday(ex: Exercise, last: WorkoutRecord, now: ExerciseState): String {
+        val dose = ex.dose(now.variation, now.sets, now.target)
+        val name = ex.variation(now.variation).name
+        val nextIndex = ex.variations.indexOfFirst { it.name == last.nextVariation }
+        if (nextIndex != now.variation || last.nextTarget != now.target) return "You set this level by hand since last time: $dose."
+        return when {
+            now.variation > last.variationIndex -> "You topped the range last time, so today moves up to $name: $dose."
+            now.variation < last.variationIndex -> "Last time was too much, so today steps back to $name: $dose."
+            Progression.atTop(ex, now) -> "You're at the top of this ladder: $dose. Time to decide with Claude what comes next."
+            now.target > last.target -> "It felt ${effortWord(last.effort)} last time, so today's target goes up: $dose."
+            now.target < last.target -> when (last.effort) {
+                Effort.SKIPPED -> "You skipped it last time, so today is easier: $dose."
+                Effort.HARD -> "It felt hard last time, so today eases off a little: $dose."
+                else -> "Last time you did less than the target, so today matches what you did: $dose."
+            }
+            last.effort == Effort.HARD -> "It felt hard last time, so the target holds: $dose."
+            else -> "Same target as last time: $dose."
+        }
+    }
+
+    private fun effortWord(e: Effort) = when (e) {
+        Effort.EASY -> "easy"
+        Effort.OK -> "OK"
+        Effort.HARD -> "hard"
+        Effort.SKIPPED -> "skipped"
+    }
+
+    fun sessionDone(session: ActiveSession, library: Library, state: AppState? = null): String {
         val up = session.levelledUp.mapNotNull { library.exercise(it)?.title }
+        // Exercises this workout brought to the top of their ladder.
+        val top = if (state == null) emptyList() else session.undo.mapNotNull { u ->
+            val ex = library.exercise(u.exerciseId) ?: return@mapNotNull null
+            val now = state.exerciseState(ex.id) ?: return@mapNotNull null
+            ex.title.takeIf { Progression.atTop(ex, now) && !Progression.atTop(ex, u.before) }
+        }
         val base = when {
             up.isNotEmpty() -> "Level up on ${up.joinToString(" and ")}! Next time you'll try the harder version."
             session.skipped > 0 && session.skipped * 2 >= session.plannedCount -> "Tough day. Showing up counts, and I've eased things off."
             session.hard > session.easy -> "Solid work. Hard sessions build the most."
             else -> "Nice session. Steady progress is the goal."
         }
-        return base
+        return if (top.isEmpty()) base
+        else "$base You've reached the top of ${top.joinToString(" and ")}: tell Claude in the project and you'll decide together what comes next."
     }
 
     /** A comment on overall progress for the progress screen. */

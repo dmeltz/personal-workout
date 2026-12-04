@@ -7,6 +7,8 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.width
 import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.Button
+import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.FilledTonalButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
@@ -26,6 +28,7 @@ import com.dmeltz.personalworkout.core.Exercise
 import com.dmeltz.personalworkout.core.ExerciseState
 import com.dmeltz.personalworkout.core.Levels
 import com.dmeltz.personalworkout.core.Library
+import com.dmeltz.personalworkout.core.Measure
 import com.dmeltz.personalworkout.core.Progression
 import com.dmeltz.personalworkout.today
 
@@ -44,27 +47,28 @@ fun MyLevelDialog(ex: Exercise, state: AppState, library: Library, onSave: (AppS
     val color = groupColors.getValue(ex.group)
     AlertDialog(
         onDismissRequest = onDismiss,
+        // Cancel and Save look the same as in every other editor; Save is off until something changes.
         confirmButton = {
-            TextButton(
+            Button(
                 onClick = { onSave(Levels.set(library, state, mapOf(ex.id to level), day)); onDismiss() },
                 enabled = level != original,
             ) { Text("Save") }
         },
-        dismissButton = { TextButton(onClick = onDismiss) { Text("Cancel") } },
+        dismissButton = { OutlinedButton(onClick = onDismiss) { Text("Cancel") } },
         title = { Text("Set my level: ${ex.title}") },
         text = { Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(6.dp)) {
             Row(verticalAlignment = Alignment.CenterVertically) {
                 Text("New level", style = MaterialTheme.typography.titleSmall, modifier = Modifier.weight(1f))
                 Text(
-                    "%.1f".format(Progression.level(ex, ExerciseState(level.variation, level.target, level.sets, 0))),
+                    levelText(Progression.level(ex, ExerciseState(level.variation, level.target, level.sets, 0))),
                     style = MaterialTheme.typography.titleMedium,
                     fontWeight = FontWeight.Bold,
                     color = color,
                 )
             }
             Text(
-                if (started) "If the app has you too high or too low, set what you can do now with good form (always ${ex.sets} sets). Progress carries on from here."
-                else "Where this exercise starts when its turn comes (always ${ex.sets} sets).",
+                if (started) "If the app has you too high or too low, set what you can do now with good form (${ex.setsNote.lowercase()}). Progress carries on from here."
+                else "Where this exercise starts when its turn comes (${ex.setsNote.lowercase()}).",
                 style = MaterialTheme.typography.bodySmall,
                 color = MaterialTheme.colorScheme.outline,
             )
@@ -80,7 +84,7 @@ fun MyLevelDialog(ex: Exercise, state: AppState, library: Library, onSave: (AppS
             )
             val step = Progression.small(ex)
             Stepper(
-                label = if (ex.perSide(level.variation)) "Per set, per side" else "Per set",
+                label = (if (ex.sets == 1 && ex.measure == Measure.SECONDS) "Hold" else "Per set") + if (ex.perSide(level.variation)) ", per side" else "",
                 value = "${level.target} ${ex.unit}  (${v.min}–${v.max})",
                 onMinus = if (level.target > v.min) { { level = Levels.clamp(ex, level.copy(target = level.target - step)) } } else null,
                 onPlus = if (level.target < v.max) { { level = Levels.clamp(ex, level.copy(target = level.target + step)) } } else null,
