@@ -73,7 +73,7 @@ fun WeighInCard(last: Double?, onSave: (Double) -> Unit, onLater: () -> Unit) {
                     (last?.let { " Last time: %.1f kg.".format(it) } ?: ""),
                 style = MaterialTheme.typography.bodyMedium,
             )
-            WeightInput(last, onSave)
+            WeightInput(last, onSave = onSave)
             TextButton(onClick = onLater) { Text("Not now") }
         }
     }
