@@ -189,9 +189,10 @@ class CoreTest {
                 counts[ex(id).group] = (counts[ex(id).group] ?: 0) + 1
             }
             state = Sessions.finish(library, state, day)
-            // No exercise two days running.
-            val yesterday = plan.exerciseIds.toSet()
-            val tomorrow = SessionBuilder.build(library, state, day + 1).exerciseIds.toSet()
+            // No strength exercise two days running (a stretch can be: it follows the muscles worked).
+            fun strength(ids: List<String>) = ids.filter { ex(it).group.strength }.toSet()
+            val yesterday = strength(plan.exerciseIds)
+            val tomorrow = strength(SessionBuilder.build(library, state, day + 1).exerciseIds)
             if (!state.isRestDay(day + 1)) {
                 assertEquals(emptySet(), yesterday intersect tomorrow, "on ${day} and ${day + 1}")
             }
@@ -441,7 +442,7 @@ class SidesTest {
         // No variation text still says how to count sides: the app explains it from the sides field.
         for (e in lib.exercises) for (v in e.variations) {
             kotlin.test.assertFalse("count each" in v.how.lowercase(), "${e.id} ${v.name}")
-            kotlin.test.assertFalse("each side is one rep" in (e.cues + v.cues).joinToString().lowercase(), e.id)
+            kotlin.test.assertFalse("each side is one rep" in e.cuesAt(e.variations.indexOf(v)).joinToString().lowercase(), e.id)
         }
     }
 

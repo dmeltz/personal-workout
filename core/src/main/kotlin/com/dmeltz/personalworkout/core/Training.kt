@@ -298,7 +298,9 @@ object Progression {
                 val prev = ex.variation(variation)
                 target = prev.max - (prev.max - prev.min) / 3
             }
-            // The easiest variation: the target may go below its range.
+            // The easiest variation: the target may go below its range for what was really done, but
+            // a skip alone doesn't (two skipped bear holds had made it 1 s, Daniel's report 2026-12-01).
+            else if (variation == 0 && effort == Effort.SKIPPED) target = maxOf(target, minOf(s.target, v.min))
         }
         return s.copy(
             variation = variation,

@@ -45,6 +45,41 @@ object SessionBuilder {
 
     /** Stretches at the end of every session. */
     const val COOLDOWN_STRETCHES = 2
+    /** A stretch for today's muscles that hasn't come for this many days goes ahead of a closer match. */
+    const val STRETCH_STALE = 10
+
+    /**
+     * Cooldown stretches for the muscles today's [exercises] worked (Daniel, 2026-12-04: stretch the
+     * muscles that are warm). Each stretch scores by how much it stretches today's muscles: a primary
+     * muscle worked counts 2, a secondary 1, and the same for the stretch's own primary and secondary.
+     * The second stretch scores on the muscles the first one left out, so the two cover more.
+     * Ties go to a lower back and pelvis stretch, then to the one done longest ago.
+     */
+    fun cooldown(library: Library, state: AppState, exercises: List<Exercise>, today: Day): List<Exercise> {
+        val worked = mutableMapOf<Muscle, Int>()
+        for (ex in exercises.filter { it.group.strength }) {
+            ex.secondary.forEach { worked[it] = maxOf(worked[it] ?: 0, 1) }
+            ex.primary.forEach { worked[it] = 2 }
+        }
+        val stretches = library.exercises.filter { it.group == Group.FLEXIBILITY }
+        fun lastDone(ex: Exercise) = state.exerciseState(ex.id)?.lastDone ?: -1L
+        val chosen = mutableListOf<Exercise>()
+        val left = worked.toMutableMap()
+        repeat(COOLDOWN_STRETCHES) {
+            fun score(st: Exercise): Int {
+                val fit = st.primary.sumOf { 2 * (left[it] ?: 0) } + st.secondary.sumOf { left[it] ?: 0 }
+                // A matching stretch not done for a while gets a bonus, so they all come around.
+                return if (fit > 0 && lastDone(st) <= today - STRETCH_STALE) fit + 4 else fit
+            }
+            val best = stretches.filter { it !in chosen }.minWithOrNull(
+                compareByDescending<Exercise>(::score).thenByDescending { it.lowerBack }
+                    .thenBy(::lastDone).thenBy { stretches.indexOf(it) },
+            ) ?: return@repeat
+            chosen += best
+            best.primary.forEach { left.remove(it) }
+        }
+        return chosen
+    }
 
     fun dayKind(state: AppState, today: Day): DayKind = when {
         state.isCapoeira(today) -> DayKind.CAPOEIRA
@@ -175,13 +210,9 @@ object SessionBuilder {
         val ordered = mutableListOf<Exercise>()
         while (queues.any { it.isNotEmpty() }) for (q in queues) if (q.isNotEmpty()) ordered += q.removeAt(0)
         ordered += chosen.filter { it.group == Group.CONDITIONING }
-        // Cooldown: one lower back and pelvis stretch and one other, each the one done longest ago.
-        val stretches = library.exercises.filter { it.group == Group.FLEXIBILITY }
-        fun stretch(lowerBack: Boolean) = stretches.filter { it.lowerBack == lowerBack }
-            .minWithOrNull(compareBy(::lastDone, { stretches.indexOf(it) }))
-        val cooldown = listOfNotNull(stretch(true), stretch(false)).take(COOLDOWN_STRETCHES)
+        ordered += cooldown(library, state, ordered, today)
+        val cooldown = ordered.filter { it.group == Group.FLEXIBILITY }
         starting += cooldown.filter { state.exerciseState(it.id) == null && it !in starting }
-        ordered += cooldown
         total = ordered.sumOf { seconds(it, stateOf(it)) }
         return SessionPlan(kind, ordered.map { it.id }, starting.map { it.id }, (total + 119) / 60 + 2)
     }

@@ -76,6 +76,8 @@ import com.dmeltz.personalworkout.core.Measure
 import com.dmeltz.personalworkout.core.Mood
 import com.dmeltz.personalworkout.core.Progression
 import com.dmeltz.personalworkout.core.Sides
+import com.dmeltz.personalworkout.core.Tempo
+import com.dmeltz.personalworkout.core.TempoPhase
 import com.dmeltz.personalworkout.core.SessionBuilder
 import com.dmeltz.personalworkout.core.Sessions
 import com.dmeltz.personalworkout.core.WarmupMove
@@ -620,7 +622,7 @@ private fun ExerciseView(
     Card(Modifier.fillMaxWidth()) {
         Column(Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
             Text("Form", style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.Bold)
-            (ex.cues + v.cues).forEach { Text("• $it", style = MaterialTheme.typography.bodyMedium) }
+            ex.cuesAt(es.variation).forEach { Text("• $it", style = MaterialTheme.typography.bodyMedium) }
             ex.equipment?.let { Text("Needs: $it", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.outline) }
         }
     }
@@ -664,12 +666,19 @@ private fun ExerciseView(
 
     LastTime(ex, es, previous)
     Text(
-        if (ex.measure == Measure.REPS) "Sets: tap Done after each one" else "Sets: each hold starts by itself",
+        when {
+            ex.measure != Measure.REPS -> "Sets: each hold starts by itself"
+            v.tempo.isNotEmpty() -> "Sets: the app counts each slow rep"
+            else -> "Sets: tap Done after each one"
+        },
         style = MaterialTheme.typography.titleMedium,
         fontWeight = FontWeight.Bold,
     )
     Text(
-        if (ex.measure == Measure.REPS) "Change a number if you did more or fewer reps." else "Stop a hold early if your form breaks; what you held is logged.",
+        if (ex.measure == Measure.REPS && v.tempo.isNotEmpty()) {
+            "Follow the count: " + v.tempo.joinToString(", ") { "${it.word.lowercase()} ${it.seconds} s" } +
+                ". The set ends at the target; tap Done to stop early."
+        } else if (ex.measure == Measure.REPS) "Change a number if you did more or fewer reps." else "Stop a hold early if your form breaks; what you held is logged.",
         style = MaterialTheme.typography.bodySmall,
         color = MaterialTheme.colorScheme.outline,
     )
@@ -681,6 +690,10 @@ private fun ExerciseView(
             perSide = ex.perSide(es.variation),
             switchSides = ex.sidesAt(es.variation) == Sides.EACH,
             onSwitch = { if (readAloud) cue("Change side") },
+            tempo = if (ex.measure == Measure.REPS) v.tempo else emptyList(),
+            alternate = ex.sidesAt(es.variation) == Sides.ALTERNATE,
+            target = es.target,
+            say = { if (readAloud) cue(it) },
             active = step == 2 * i,
             onStart = { step = 2 * i },
             onEnd = { step = 2 * i + 1 },
@@ -752,6 +765,8 @@ private const val INTRO_SECONDS = 10
 private const val INTRO = -1
 /** Seconds to change sides in the middle of a one-sided set. */
 private const val SWITCH_SECONDS = 5
+/** Seconds to get into position before a counted slow set starts. */
+private const val COUNT_READY = 3
 /** Seconds to say how an exercise felt before it is logged as OK. */
 private const val FEEL_SECONDS = 5
 
@@ -803,6 +818,12 @@ private fun SetRow(
     /** All of one side, then all of the other: the switch is a step of its own, with "Change side" said. */
     switchSides: Boolean = false,
     onSwitch: () -> Unit = {},
+    /** A slow variation's rep timing: the set is counted out loud, rep by rep (see [Tempo]). */
+    tempo: List<TempoPhase> = emptyList(),
+    /** Sides switch every rep, so the count is per side: two counted reps are one per side. */
+    alternate: Boolean = false,
+    target: Int = 0,
+    say: (String) -> Unit = {},
     active: Boolean,
     onStart: () -> Unit,
     onEnd: () -> Unit,
@@ -827,6 +848,41 @@ private fun SetRow(
         while (left > 0) { tick(paused); left-- }
         beep(short = false)
         repSide = 2
+    }
+    // The tempo counter: after a few seconds to get ready, each phase of each rep is said as it
+    // starts, a short beep marks the seconds in between, and the reps are counted aloud. At the target
+    // the side or the set ends by itself; Done before that logs the reps counted so far.
+    val say2 by rememberUpdatedState(say)
+    val counting = active && measure == Measure.REPS && tempo.isNotEmpty() && !(repsBySide && repSide == 0)
+    var elapsed by remember { mutableIntStateOf(-COUNT_READY) }
+    val needed = if (alternate) target * 2 else target
+    fun countedValue() = Tempo.repsDone(tempo, elapsed.coerceAtLeast(0)).let { if (alternate) it / 2 else it }
+    LaunchedEffect(counting, repSide) {
+        if (!counting) return@LaunchedEffect
+        elapsed = -COUNT_READY
+        while (true) {
+            tick(paused)
+            elapsed++
+            if (elapsed < 0) continue
+            val reps = Tempo.repsDone(tempo, elapsed)
+            val pos = Tempo.at(tempo, elapsed)
+            if (reps >= needed && needed > 0) {
+                say2("$reps. Good")
+                beep(short = false)
+                when {
+                    repsBySide && repSide == 1 -> { change(countedValue()); repSide = 0 }
+                    repsBySide -> { change(minOf(value, countedValue())); end() }
+                    else -> { change(countedValue()); end() }
+                }
+                return@LaunchedEffect
+            }
+            val word = tempo[pos.phase].word
+            when {
+                pos.phaseStart && pos.phase == 0 && reps > 0 -> say2("$reps. $word")
+                pos.phaseStart -> say2(word)
+                else -> beep(short = true)
+            }
+        }
     }
     LaunchedEffect(running) {
         if (!running) return@LaunchedEffect
@@ -868,18 +924,26 @@ private fun SetRow(
                     color = if (running || bySide) Good else MaterialTheme.colorScheme.outline,
                 )
             }
+            if (counting) {
+                Text(
+                    if (elapsed < 0) "ready ${-elapsed}" else Tempo.at(tempo, elapsed).let { "${tempo[it.phase].word} ${it.second}" },
+                    style = MaterialTheme.typography.labelMedium,
+                    fontWeight = FontWeight.Bold,
+                    color = Good,
+                )
+            }
         }
-        FilledTonalButton(onClick = { onChange((value - step).coerceAtLeast(0)) }, enabled = !running) { Text("−") }
+        FilledTonalButton(onClick = { onChange((value - step).coerceAtLeast(0)) }, enabled = !running && !counting) { Text("−") }
         val switching = (running && side == 0) || (repsBySide && active && repSide == 0)
         Text(
-            if (switching) "⇄ $left s" else if (running) "$left s" else if (measure == Measure.REPS) "$value" else "$value s",
+            if (switching) "⇄ $left s" else if (running) "$left s" else if (counting) "${countedValue()}" else if (measure == Measure.REPS) "$value" else "$value s",
             fontSize = 24.sp,
             fontWeight = FontWeight.Bold,
             textAlign = TextAlign.Center,
-            color = if (running || switching) Good else MaterialTheme.colorScheme.onSurface,
+            color = if (running || switching || counting) Good else MaterialTheme.colorScheme.onSurface,
             modifier = Modifier.width(76.dp),
         )
-        FilledTonalButton(onClick = { onChange(value + step) }, enabled = !running) { Text("+") }
+        FilledTonalButton(onClick = { onChange(value + step) }, enabled = !running && !counting) { Text("+") }
         Spacer(Modifier.weight(1f))
         if (measure == Measure.SECONDS) {
             TextButton(onClick = {
@@ -892,11 +956,15 @@ private fun SetRow(
             }) { Text(if (running) "Stop" else "Start") }
         } else if (active && repsBySide && repSide == 1) {
             // First side done: the change of side comes next, then the second side.
-            Button(onClick = { repSide = 0 }, contentPadding = androidx.compose.foundation.layout.PaddingValues(horizontal = 12.dp)) { Text("Side done") }
+            Button(onClick = { if (counting && elapsed >= 0) change(countedValue()); repSide = 0 }, contentPadding = androidx.compose.foundation.layout.PaddingValues(horizontal = 12.dp)) { Text("Side done") }
         } else if (active && repsBySide && repSide == 0) {
             TextButton(onClick = { repSide = 2 }) { Text("Skip") }
         } else if (active) {
-            Button(onClick = onEnd, contentPadding = androidx.compose.foundation.layout.PaddingValues(horizontal = 12.dp)) { Text("Done") }
+            Button(onClick = {
+                // Ended before the target: log the reps counted (the lower side when counted per side).
+                if (counting && elapsed >= 0) change(if (repsBySide) minOf(value, countedValue()) else countedValue())
+                onEnd()
+            }, contentPadding = androidx.compose.foundation.layout.PaddingValues(horizontal = 12.dp)) { Text("Done") }
         }
     }
 }
@@ -1049,7 +1117,7 @@ private fun instructions(ex: Exercise, es: ExerciseState): String = buildString 
     append(v.how).append(' ')
     append("${es.sets} sets of ${ex.amount(es.variation, es.target)}. ")
     ex.sidesHow(es.variation, es.target)?.let { append(it).append(' ') }
-    (ex.cues + v.cues).forEach { append(it).append(' ') }
+    ex.cuesAt(es.variation).forEach { append(it).append(' ') }
 }
 
 @Composable

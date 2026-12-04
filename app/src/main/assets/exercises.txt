@@ -28,6 +28,7 @@ figure: PUSHUP
 cue: If your hips sag, rest and finish the set on a table instead.
 variation: Slow push-up | 6-12 | 3 seconds down, 1 second pause just above the floor, then push up.
 figure: PUSHUP_SLOW
+tempo: Down 3, Hold 1, Up 1
 variation: Feet-elevated push-up | 6-12 | Feet on a chair or step, hands on the floor.
 figure: PUSHUP_FEET_UP
 cue: Keep your hips in line: the raised feet make them want to pike up.
@@ -51,6 +52,7 @@ variation: Pike push-up | 5-12 | Feet on the floor, walked in close to your hand
 figure: PIKE
 variation: Slow pike push-up | 5-12 | 3 seconds down, then push up.
 figure: PIKE_SLOW
+tempo: Down 3, Up 1
 variation: Feet-elevated pike push-up | 5-10 | Feet on a chair, hips stacked as high above your shoulders as you can.
 figure: PIKE_FEET_UP
 cue: Start with your knees bent if your hamstrings are tight.
@@ -146,11 +148,13 @@ figure: HANG_ACTIVE
 variation: Negative pull-up | 3-6 | Step up on a chair so your chin is over the bar, then lower yourself as slowly as you can, about 5 seconds.
 figure: PULLUP_NEGATIVE
 cue: Step back up for each rep. Don't jump into the next one.
+tempo: Down 5, Step up 3
 variation: Pull-up | 2-8 | Full pull-ups from a dead hang until your chin is over the bar.
 figure: PULLUP
 cue: Can't get one more full rep? Finish the set with slow negatives and log the full reps only.
 variation: Slow pull-up | 3-8 | 2 seconds up, a short pause with your chin over the bar, 3 seconds down.
 figure: PULLUP_SLOW
+tempo: Up 2, Hold 1, Down 3
 
 @exercise CHINUP
 title: Chin-up
@@ -168,10 +172,12 @@ cue: Pull your chest toward the bar, elbows close to your sides. Biceps work har
 cue: Lower all the way to straight arms under control.
 variation: Negative chin-up | 3-6 | Step up on a chair with your chin over the bar, then lower yourself in about 5 seconds.
 figure: CHINUP_NEGATIVE
+tempo: Down 5, Step up 3
 variation: Chin-up | 2-8 | Full chin-ups from a dead hang.
 figure: CHINUP
 variation: Slow chin-up | 3-8 | 2 seconds up, a short pause at the top, 3 seconds down.
 figure: CHINUP_SLOW
+tempo: Up 2, Hold 1, Down 3
 
 @exercise TOWEL_ROW
 title: Door towel row
@@ -194,6 +200,7 @@ variation: Towel row | 8-15 | Walk your feet closer to the door so you lean back
 figure: ROW
 variation: Slow towel row | 8-15 | Lean back as far as you control. Pause 2 seconds at the top of each rep.
 figure: ROW_SLOW
+tempo: Pull 1, Hold 2, Down 2
 variation: One-arm towel row | 5-10 | Hold both towel ends in one hand, other hand on your chest. | each
 figure: ROW_ONE_ARM
 
@@ -218,6 +225,7 @@ variation: Squat | 12-25 | Bodyweight squat, thighs at least parallel to the flo
 figure: SQUAT
 variation: Pause squat | 10-20 | Hold the bottom position 3 seconds on every rep.
 figure: SQUAT_PAUSE
+tempo: Down 2, Hold 3, Up 1
 variation: Cossack squat | 3-6 | Very wide stance. Sit down over one leg while the other stays straight, toes up, then shift across to the other leg. | alternate
 figure: COSSACK
 variation: Assisted pistol squat | 3-8 | On one leg, holding the door frame lightly. Sit back to a low chair. | each
@@ -246,6 +254,7 @@ figure: BULGARIAN
 cue: Hop your front foot forward if your front knee travels far past your toes.
 variation: Slow Bulgarian split squat | 6-12 | Back foot raised, 3 seconds down every rep.
 figure: BULGARIAN_SLOW
+tempo: Down 3, Up 1
 
 @exercise GLUTE_BRIDGE
 title: Glute bridge
@@ -307,6 +316,7 @@ variation: High step-up | 8-15 | A chair or bench about knee height.
 figure: STEPUP
 variation: Slow high step-up | 8-12 | Knee-high step, 3 seconds on the way down.
 figure: STEPUP_SLOW
+tempo: Up 1, Down 3
 
 // ───────────────────────────── CORE ─────────────────────────────
 
@@ -370,6 +380,7 @@ variation: Dead bug | 4-8 | Opposite arm and leg, slow and controlled.
 figure: DEADBUG
 variation: Slow dead bug | 4-8 | Take 3 seconds to extend, breathe out fully as you do.
 figure: DEADBUG_SLOW
+tempo: Reach 3, Back 2
 variation: Straight-leg dead bug | 4-7 | Legs start straight up toward the ceiling.
 figure: DEADBUG_STRAIGHT
 
@@ -389,10 +400,16 @@ cue: Reach one arm forward and the opposite leg back until both are level with y
 cue: Hips stay square to the floor. Hold 2 seconds, return, and switch to the other pair.
 variation: Bird dog | 4-8 | Slow, with a 2-second hold.
 figure: BIRDDOG
+tempo: Reach 1, Hold 2, Back 1
 variation: Bird dog with elbow-to-knee | 4-7 | After the reach, bring elbow and knee together under your body, then reach again.
 figure: BIRDDOG_CRUNCH
 variation: Superman | 8-15 | Lie face down and lift your arms, chest and legs a little off the floor. Hold 2 seconds. | none
 figure: SUPERMAN
+cues: own
+cue: Lie face down, arms stretched forward, legs straight and a little apart.
+cue: Squeeze your glutes and lift arms, chest and legs together, only a few centimeters. Look at the floor, neck long.
+cue: Hold 2 seconds, lower slowly, and breathe out. Stop if your lower back pinches.
+tempo: Lift 1, Hold 2, Down 1
 
 @exercise KNEE_RAISE
 title: Hanging knee raise
@@ -409,6 +426,9 @@ cue: Hang with your shoulders pulled down a little, not shrugged up to your ears
 cue: Raise your knees by curling your pelvis up, not by swinging. Lower slowly.
 variation: Lying knee tuck | 10-20 | On your back, hands by your sides. Bring your knees to your chest and lift your hips slightly.
 figure: LYING_TUCK
+cues: own
+cue: Lower back pressed into the floor, hands flat by your sides.
+cue: Curl your knees to your chest by rolling your pelvis up, not by swinging. Lower slowly until your feet almost touch the floor.
 variation: Hanging knee raise | 6-15 | From the bar, knees up to hip height.
 figure: KNEERAISE
 variation: Hanging knee-to-chest | 6-12 | Knees all the way up toward your chest, curling your pelvis.
@@ -430,13 +450,15 @@ figure: BEAR
 muscles: shoulders abs | quads wrists
 cue: On hands and feet, knees bent and hovering a few centimeters above the ground.
 cue: Back flat and hips low, about level with your shoulders.
-cue: Move the opposite hand and foot together, small steps. On grass if you can.
 variation: Bear hold | 15-40 | Hold the position without moving.
 figure: BEAR_HOLD
+cue: Hands under shoulders, knees under hips. Breathe and keep the knees hovering the whole time.
 variation: Bear crawl | 15-45 | Crawl forward and back.
 figure: BEAR
+cue: Move the opposite hand and foot together, small steps. On grass if you can.
 variation: Lateral bear crawl | 15-45 | Crawl sideways, both directions.
 figure: BEAR_LATERAL
+cue: Step hand and foot on the same side out, then bring the other pair in. Small steps, hips level.
 
 // ───────────────────────────── FLEXIBILITY ─────────────────────────────
 // Cooldown stretches: two at the end of every workout, one of them for the lower back and pelvis
