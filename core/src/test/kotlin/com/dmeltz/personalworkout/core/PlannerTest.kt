@@ -125,10 +125,12 @@ class PlannerTest {
         for (d in plan) {
             val last = d.items.takeLast(2).map { library.exercise(it.exerciseId)!! }
             assertTrue(last.all { it.group == Group.FLEXIBILITY }, "day ${d.day - monday} ends with ${last.map { it.id }}")
-            assertEquals(1, last.count { it.lowerBack }, "one lower back and pelvis stretch on day ${d.day - monday}")
+            // Each stretch works a muscle today's exercises worked (Daniel: stretch the warm muscles).
+            val worked = d.items.dropLast(2).map { library.exercise(it.exerciseId)!! }.flatMap { it.primary + it.secondary }.toSet()
+            for (st in last) assertTrue((st.primary + st.secondary).any { it in worked }, "day ${d.day - monday}: ${st.id} stretches nothing worked")
             assertTrue(d.items.dropLast(2).none { library.exercise(it.exerciseId)!!.group == Group.FLEXIBILITY })
         }
-        // In three weeks every stretch comes around, the lower back ones about every 6 workouts.
+        // In three weeks every stretch comes around.
         val done = plan.flatMap { d -> d.items.map { it.exerciseId } }
         assertEquals(emptySet(), stretches.map { it.id }.toSet() - done.toSet())
         // Stretch holds grow when they come back.

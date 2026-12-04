@@ -57,7 +57,49 @@ data class Variation(
     val sides: Sides? = null,
     /** This variation's own stick figure in [Figures], when it differs from the exercise's. */
     val figure: String? = null,
+    /** This variation's cues replace the exercise's (a different movement, such as Superman under bird dog). */
+    val ownCues: Boolean = false,
+    /** For a slow variation, the timing of one rep, which the workout counts out loud (see [Tempo]). */
+    val tempo: List<TempoPhase> = emptyList(),
 )
+
+/** One part of a slow rep: [word] is said as it starts ("Down"), and it lasts [seconds]. */
+data class TempoPhase(val word: String, val seconds: Int)
+
+/**
+ * Counting a slow set (Daniel, 2026-11-26: a counter for the slow exercises, and count the reps too).
+ * Rep after rep, each of the variation's phases is said as it starts and timed in seconds.
+ */
+object Tempo {
+    /** Where a set is after [elapsed] seconds of counting. [rep] counts from 1; [second] from 1 within the phase. */
+    data class Position(val rep: Int, val phase: Int, val second: Int) {
+        /** The first second of a phase, when its word is said. */
+        val phaseStart: Boolean get() = second == 1
+    }
+
+    fun repSeconds(phases: List<TempoPhase>): Int = phases.sumOf { it.seconds }
+
+    fun at(phases: List<TempoPhase>, elapsed: Int): Position {
+        val rep = repSeconds(phases)
+        require(rep > 0) { "no tempo" }
+        var t = elapsed % rep
+        phases.forEachIndexed { i, p ->
+            if (t < p.seconds) return Position(elapsed / rep + 1, i, t + 1)
+            t -= p.seconds
+        }
+        error("unreachable")
+    }
+
+    /** Reps finished after [elapsed] seconds. */
+    fun repsDone(phases: List<TempoPhase>, elapsed: Int): Int = elapsed / repSeconds(phases)
+
+    fun parse(text: String): List<TempoPhase> = text.split(",").map { part ->
+        val words = part.trim().split(" ").filter { it.isNotEmpty() }
+        val seconds = words.lastOrNull()?.toIntOrNull()
+        require(words.size >= 2 && seconds != null && seconds > 0) { "tempo part needs 'word seconds': $part" }
+        TempoPhase(words.dropLast(1).joinToString(" "), seconds)
+    }
+}
 
 /**
  * An exercise family, such as push-ups, with variations from easy to hard. Progress moves the target
@@ -86,11 +128,14 @@ data class Exercise(
     val primary: List<Muscle> = emptyList(),
     /** Muscles that help or stabilize. */
     val secondary: List<Muscle> = emptyList(),
-    /** A stretch for the lower back and pelvis: every cooldown has one (Daniel asked for the emphasis). */
+    /** A stretch for the lower back and pelvis: preferred when two cooldown stretches fit today's muscles equally. */
     val lowerBack: Boolean = false,
 ) {
     fun variation(index: Int): Variation = variations[index.coerceIn(0, variations.lastIndex)]
     val unit: String get() = if (measure == Measure.REPS) "reps" else "s"
+
+    /** The form cues for a variation: the exercise's and its own, or only its own when it says so. */
+    fun cuesAt(variation: Int): List<String> = variation(variation).let { if (it.ownCues) it.cues else cues + it.cues }
 
     fun sidesAt(variation: Int): Sides = variation(variation).sides ?: sides
 
@@ -233,7 +278,9 @@ class Figure(
  * Optional lines: "sides: each" or "sides: alternate" (the target is then per side), "equipment: pull-up bar",
  * "focus: lower back" (a stretch for the lower back and pelvis; see [Exercise.lowerBack]).
  * A variation can end with "| each", "| alternate" or "| none" when it differs from its exercise, and
- * a "figure:" line after a variation gives that variation its own stick figure. Lines starting with "//" and blank lines are ignored.
+ * a "figure:" line after a variation gives that variation its own stick figure. "cues: own" after a
+ * variation means its cues replace the exercise's, for a variation that is a different movement.
+ * "tempo: Down 3, Hold 1, Up 1" after a variation of reps times each rep; the workout counts it out. Lines starting with "//" and blank lines are ignored.
  */
 object LibraryParser {
     private fun muscles(id: String, text: String): List<Muscle> =
@@ -260,14 +307,14 @@ object LibraryParser {
         val fields = mutableMapOf<String, String>()
         val cues = mutableListOf<String>()
         val variations = mutableListOf<Variation>()
-        var varName = ""; var varMin = 0; var varMax = 0; var varHow = ""; var varSides: Sides? = null; var varFigure: String? = null
+        var varName = ""; var varMin = 0; var varMax = 0; var varHow = ""; var varSides: Sides? = null; var varFigure: String? = null; var varOwnCues = false; var varTempo = emptyList<TempoPhase>()
         val varCues = mutableListOf<String>()
         var inVariation = false
 
         fun flushVariation() {
             if (!inVariation) return
-            variations += Variation(varName, varMin, varMax, varHow, varCues.toList(), varSides, varFigure)
-            varCues.clear(); varFigure = null; inVariation = false
+            variations += Variation(varName, varMin, varMax, varHow, varCues.toList(), varSides, varFigure, varOwnCues, varTempo)
+            varCues.clear(); varFigure = null; varOwnCues = false; varTempo = emptyList(); inVariation = false
         }
 
         fun flushExercise() {
@@ -340,6 +387,8 @@ object LibraryParser {
                     inVariation = true
                 }
                 inVariation && line.startsWith("figure:") -> varFigure = line.substringAfter(":").trim()
+                inVariation && line == "cues: own" -> varOwnCues = true
+                inVariation && line.startsWith("tempo:") -> varTempo = runCatching { Tempo.parse(line.substringAfter(":")) }.getOrElse { fail(it.message ?: "bad tempo") }
                 line.startsWith("cue:") -> (if (inVariation) varCues else cues) += line.substringAfter(":").trim()
                 line.contains(":") -> {
                     val key = line.substringBefore(":").trim()

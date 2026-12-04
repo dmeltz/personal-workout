@@ -67,7 +67,7 @@ fun ExerciseScreen(
                     Text(v.name, style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
                     Text(v.how, style = MaterialTheme.typography.bodyMedium)
                     Text("Form", style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.Bold)
-                    (exercise.cues + v.cues).forEach { Text("• $it", style = MaterialTheme.typography.bodyMedium) }
+                    exercise.cuesAt(shownVariation).forEach { Text("• $it", style = MaterialTheme.typography.bodyMedium) }
                     exercise.equipment?.let { Text("Needs: $it", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.outline) }
                 }
             }
