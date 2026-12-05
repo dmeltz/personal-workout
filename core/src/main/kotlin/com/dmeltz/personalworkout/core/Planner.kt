@@ -22,7 +22,9 @@ object Planner {
         fun logged(day: Day) = records.filter { it.day == day && it.effort != Effort.SKIPPED }
             .distinctBy { it.exerciseId }
             .map { Item(it.exerciseId, it.variationIndex, it.setsPlanned, it.target, new = false) }
-        val yesterday = DayPlan(today - 1, SessionBuilder.dayKind(state, today - 1), logged(today - 1), 0, done = true)
+        // Yesterday counts as done only when something was logged; a missed day shows as missed.
+        val yesterdayItems = logged(today - 1)
+        val yesterday = DayPlan(today - 1, SessionBuilder.dayKind(state, today - 1), yesterdayItems, 0, done = yesterdayItems.isNotEmpty())
         val forecast = nextDays(library, state, today, days - 1)
         val active = state.sessionToContinue(today)
         val todays = when {
@@ -39,6 +41,25 @@ object Planner {
             else -> forecast.first { it.day == today }
         }
         return listOf(yesterday, todays) + forecast.filter { it.day > today }.take(days - 2)
+    }
+
+    /** Days in the coverage rule's window (Daniel, 2026-11-05: every muscle at least 3 times in any 10 days). */
+    const val COVERAGE_DAYS = 10
+    const val COVERAGE_TIMES = 3
+
+    /**
+     * For each muscle, the fewest days it is mainly worked by strength exercises in any
+     * [COVERAGE_DAYS] days in a row of [plan] (the whole plan when it is shorter). Stretches don't
+     * count. Below [COVERAGE_TIMES] breaks the rule.
+     */
+    fun coverage(library: Library, plan: List<DayPlan>): Map<Muscle, Int> {
+        val worked = plan.map { d ->
+            d.items.mapNotNull { library.exercise(it.exerciseId) }.filter { it.group.strength }.flatMap { it.primary }.toSet()
+        }
+        val size = minOf(COVERAGE_DAYS, worked.size)
+        return Muscle.entries.associateWith { m ->
+            if (size == 0) 0 else (0..worked.size - size).minOf { start -> (start until start + size).count { m in worked[it] } }
+        }
     }
 
     /** The next [days] days from [today]; today is skipped when it is already trained. */

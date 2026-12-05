@@ -192,9 +192,7 @@ object Sessions {
             else -> state.groupLastTrained + (ex.group.name to groupDayBefore)
         }
         val corrected = state.copy(exercises = state.exercises + (ex.id to after), groupLastTrained = trained)
-        if (state.levelHistory.none { it.day == today }) return corrected
-        val point = Progression.levelPoint(library, corrected, today) ?: return corrected
-        return corrected.copy(levelHistory = (corrected.levelHistory.filter { it.day != today } + point).sortedBy { it.day })
+        return Progression.relevel(library, corrected, today)
     }
 
     /** Finishes the session: counts the day for the streak and records the levels. */

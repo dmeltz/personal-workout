@@ -6,7 +6,7 @@ enum class Group(val label: String, val short: String) {
     PULL("Pull: back, biceps, grip", "Pull"),
     LEGS("Legs and glutes", "Legs"),
     CORE("Core", "Core"),
-    CONDITIONING("Conditioning", "Conditioning"),
+    CONDITIONING("Conditioning", "Cardio"),
     /** Cooldown stretches. They have their own level, but don't count as muscle work or in the overall level. */
     FLEXIBILITY("Flexibility: cooldown stretches", "Flex"),
     ;
@@ -145,6 +145,27 @@ data class Exercise(
 
     /** "8 reps" or "8 reps per side". */
     fun amount(variation: Int, n: Int): String = "$n $unit" + if (perSide(variation)) " per side" else ""
+
+    /**
+     * The whole dose, written the same way on every screen: "2 × 8 reps", or "Hold 40 s per side"
+     * for a single hold (the cooldown stretches), never "1 sets".
+     */
+    fun dose(variation: Int, sets: Int, n: Int): String = when {
+        sets == 1 && measure == Measure.SECONDS -> "Hold ${amount(variation, n)}"
+        sets == 1 -> amount(variation, n)
+        else -> "$sets × ${amount(variation, n)}"
+    }
+
+    /** The dose as it is read aloud: "2 sets of 8 reps", or "Hold 40 s per side". */
+    fun doseSpoken(variation: Int, sets: Int, n: Int): String =
+        if (sets == 1) dose(variation, sets, n) else "$sets sets of ${amount(variation, n)}"
+
+    /** "Always 2 sets." or "One hold." for the cooldown stretches. */
+    val setsNote: String get() = when {
+        sets == 1 && measure == Measure.SECONDS -> "One hold"
+        sets == 1 -> "One set"
+        else -> "Always $sets sets"
+    }
 
     /** How to do the sides for a target, in plain words, or null for a two-sided move. */
     fun sidesHow(variation: Int, n: Int): String? = when (sidesAt(variation)) {

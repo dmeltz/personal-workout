@@ -36,6 +36,8 @@ import com.dmeltz.personalworkout.core.Muscle
 /** Strong color for a muscle an exercise mainly works, lighter for one it also uses. */
 val PrimaryMuscle = Color(0xFFFF8A4C)
 val SecondaryMuscle = Color(0xFFFFC9A3).copy(alpha = 0.75f)
+/** A muscle the cooldown only stretches: not counted as work. */
+val StretchedMuscle = Color(0xFF6FD6D0).copy(alpha = 0.6f)
 private val BodyBase = Color(0xFF3A4458)
 private val MuscleIdle = Color(0xFF55617A)
 
@@ -192,14 +194,14 @@ private fun DrawScope.drawView(colors: Map<Muscle, Color>, back: Boolean, ox: Fl
     }
 }
 
-/** "Works: chest, triceps and shoulders. Also: abs." */
-fun musclesText(primary: List<Muscle>, secondary: List<Muscle>): String {
+/** "Works: chest, triceps and shoulders. Also: abs." A stretch says "Stretches:" instead of "Works:". */
+fun musclesText(primary: List<Muscle>, secondary: List<Muscle>, stretch: Boolean = false): String {
     fun list(ms: List<Muscle>): String {
         val names = ms.map { it.label.lowercase() }
         return if (names.size <= 1) names.joinToString() else names.dropLast(1).joinToString(", ") + " and " + names.last()
     }
     return buildString {
-        append("Works: ").append(list(primary)).append('.')
+        append(if (stretch) "Stretches: " else "Works: ").append(list(primary)).append('.')
         if (secondary.isNotEmpty()) append(" Also: ").append(list(secondary)).append('.')
     }
 }

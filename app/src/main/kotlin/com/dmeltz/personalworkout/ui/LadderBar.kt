@@ -20,7 +20,9 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import com.dmeltz.personalworkout.core.Exercise
 import com.dmeltz.personalworkout.core.ExerciseState
+import com.dmeltz.personalworkout.core.Mascot
 import com.dmeltz.personalworkout.core.Progression
+import com.dmeltz.personalworkout.core.StartLevel
 
 /** How far the target is through the current variation's range, 0 to 1. */
 fun rangeFraction(ex: Exercise, s: ExerciseState): Float {
@@ -57,7 +59,7 @@ fun LadderBar(ex: Exercise, s: ExerciseState?, height: Dp = 8.dp, modifier: Modi
 
 /** The ladder bar with words: which variation, and where the target is in its range. */
 @Composable
-fun LadderDetail(ex: Exercise, s: ExerciseState?) {
+fun LadderDetail(ex: Exercise, s: ExerciseState?, start: StartLevel? = null) {
     Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
         LadderBar(ex, s, height = 14.dp)
         Row(Modifier.fillMaxWidth()) {
@@ -73,7 +75,13 @@ fun LadderDetail(ex: Exercise, s: ExerciseState?) {
             }
         }
         if (s == null) {
-            Text("Not started yet.", style = MaterialTheme.typography.bodyMedium)
+            // Where it will start, including a level set by hand.
+            Text(
+                if (start == null) "Not started yet."
+                else "Not started yet. Starts at variation ${start.variation + 1} of ${ex.variations.size}: " +
+                    "${ex.variation(start.variation).name}, ${ex.dose(start.variation, start.sets, start.target)}.",
+                style = MaterialTheme.typography.bodyMedium,
+            )
         } else {
             val v = ex.variation(s.variation)
             Text(
@@ -88,10 +96,10 @@ fun LadderDetail(ex: Exercise, s: ExerciseState?) {
                     else "This is the hardest variation: the target stops at ${v.max}.",
                 style = MaterialTheme.typography.bodySmall,
             )
-            Text("Always ${ex.sets} sets.", style = MaterialTheme.typography.bodySmall)
+            Text("${ex.setsNote}.", style = MaterialTheme.typography.bodySmall)
             if (Progression.atTop(ex, s)) {
                 Text(
-                    "You've reached the top of this ladder. Tell Claude in the project and you'll decide together what comes next.",
+                    Mascot.topOfLadder(ex),
                     style = MaterialTheme.typography.bodyMedium,
                     fontWeight = FontWeight.Bold,
                     color = groupColors.getValue(ex.group),

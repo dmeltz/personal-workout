@@ -50,13 +50,13 @@ import com.dmeltz.personalworkout.core.Body
 import com.dmeltz.personalworkout.core.Day
 import com.dmeltz.personalworkout.core.Exercise
 import com.dmeltz.personalworkout.core.Group
+import com.dmeltz.personalworkout.core.Levels
 import com.dmeltz.personalworkout.core.Library
 import com.dmeltz.personalworkout.core.Mascot
 import com.dmeltz.personalworkout.core.Mood
 import com.dmeltz.personalworkout.core.Muscle
 import com.dmeltz.personalworkout.core.Progression
 import com.dmeltz.personalworkout.core.Planner
-import com.dmeltz.personalworkout.core.DayKind
 import com.dmeltz.personalworkout.core.WorkoutRecord
 import androidx.compose.ui.draw.drawBehind
 import com.dmeltz.personalworkout.today
@@ -65,13 +65,17 @@ import java.time.format.DateTimeFormatter
 import kotlin.math.ceil
 import kotlin.math.floor
 
-/** One color per muscle group, for the group lines in the overall chart. */
+/**
+ * One color per muscle group, for the group lines in the overall chart, the table and the exercise
+ * pages. None of them is a status color (green done/easy, blue OK, orange hard, red skipped/missed),
+ * so a group never reads as a warning or a result.
+ */
 val groupColors = mapOf(
-    Group.PUSH to Color(0xFF8FB4FF),
-    Group.PULL to Color(0xFF7BD88F),
-    Group.LEGS to Color(0xFFFFB066),
-    Group.CORE to Color(0xFFD9A6FF),
-    Group.CONDITIONING to Color(0xFFFF7A7A),
+    Group.PUSH to Color(0xFFF29CC2),
+    Group.PULL to Color(0xFFF2C46D),
+    Group.LEGS to Color(0xFFB8E07A),
+    Group.CORE to Color(0xFFC9A6FF),
+    Group.CONDITIONING to Color(0xFF5EB8FF),
     Group.FLEXIBILITY to Color(0xFF6FD6D0),
 )
 
@@ -82,7 +86,8 @@ fun ProgressScreen(
     /** Every logged exercise, for yesterday's and today's columns in the plan table. */
     records: List<WorkoutRecord>,
     onState: (AppState) -> Unit,
-    onExercise: (String) -> Unit,
+    /** Opens an exercise; the variation is the one a plan cell showed, or null for the current one. */
+    onExercise: (String, Int?) -> Unit,
     onHistory: () -> Unit,
     onBack: () -> Unit,
 ) {
@@ -118,9 +123,9 @@ fun ProgressScreen(
             }
             item {
                 Card(Modifier.fillMaxWidth()) {
-                    Column(Modifier.padding(16.dp)) {
+                    Column(Modifier.padding(CardPadding)) {
                         Text(
-                            "Overall level: ${overall?.let { "%.2f".format(it) } ?: "–"}",
+                            "Overall level: ${levelText(overall)}",
                             style = MaterialTheme.typography.titleLarge,
                             fontWeight = FontWeight.Bold,
                         )
@@ -148,7 +153,7 @@ fun ProgressScreen(
                                 val lit = g in litGroups
                                 val color = groupColors.getValue(g)
                                 Text(
-                                    "● ${g.short} ${Progression.groupLevel(library, state, g)?.let { "%.1f".format(it) } ?: ""}".trim(),
+                                    "● ${g.short} ${Progression.groupLevel(library, state, g)?.let(::levelText) ?: ""}".trim(),
                                     color = if (litGroups.isEmpty() || lit) color else color.copy(alpha = 0.4f),
                                     style = MaterialTheme.typography.labelLarge,
                                     fontWeight = if (lit) FontWeight.Bold else FontWeight.Normal,
@@ -177,7 +182,7 @@ fun ProgressScreen(
             item { MuscleStatus(state, library, records, day, selGroup, selMuscle, litMuscles, ::pickMuscle, onExercise) }
             item {
                 Card(Modifier.fillMaxWidth().padding(top = 12.dp)) {
-                    Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                    Column(Modifier.padding(CardPadding), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                         val last = state.weights.lastOrNull()
                         Text(
                             "Weight: ${last?.let { "%.1f kg".format(it.kg) } ?: "–"}",
@@ -197,7 +202,7 @@ fun ProgressScreen(
                         )
                         var adding by remember { mutableStateOf(false) }
                         if (adding) {
-                            WeightInput(last?.kg) {
+                            WeightInput(last?.kg, onCancel = { adding = false }) {
                                 onState(Body.logWeight(state, day, it))
                                 adding = false
                             }
@@ -223,11 +228,11 @@ fun ProgressScreen(
                     val level = Progression.groupLevel(library, state, group)
                     Row(Modifier.fillMaxWidth().padding(top = 16.dp, bottom = 4.dp), verticalAlignment = Alignment.CenterVertically) {
                         Text(group.label, style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold, modifier = Modifier.weight(1f))
-                        Text(level?.let { "%.2f".format(it) } ?: "", color = groupColors.getValue(group), fontWeight = FontWeight.Bold)
+                        Text(level?.let(::levelText) ?: "", color = groupColors.getValue(group), fontWeight = FontWeight.Bold)
                     }
                 }
                 items(exercises, key = { it.id }) { ex ->
-                    ExerciseRow(ex, state, lit = ex in litExercises) { onExercise(ex.id) }
+                    ExerciseRow(ex, state, lit = ex in litExercises) { onExercise(ex.id, null) }
                     HorizontalDivider()
                 }
             }
@@ -238,8 +243,8 @@ fun ProgressScreen(
 /** The muscles a group's exercises mainly work. */
 private fun musclesOf(library: Library, g: Group): Set<Muscle> = library.inGroup(g).flatMap { it.primary }.toSet()
 
-/** The groups with an exercise that mainly works [m]. */
-private fun groupsTraining(library: Library, m: Muscle): Set<Group> = Group.entries.filter { m in musclesOf(library, it) }.toSet()
+/** The strength groups with an exercise that mainly works [m]. Stretches don't count as working a muscle. */
+private fun groupsTraining(library: Library, m: Muscle): Set<Group> = Group.entries.filter { it.strength && m in musclesOf(library, it) }.toSet()
 
 private val MuscleLow = Color(0xFF2E6B57)
 private val MuscleHigh = Color(0xFF8CF5B8)
@@ -259,7 +264,7 @@ private fun MuscleStatus(
     selected: Muscle?,
     lit: Set<Muscle>,
     onPick: (Muscle?) -> Unit,
-    onExercise: (String) -> Unit,
+    onExercise: (String, Int?) -> Unit,
 ) {
     val levels = Muscle.entries.associateWith { Progression.muscleLevel(library, state, it) }
     val known = levels.values.filterNotNull()
@@ -275,7 +280,7 @@ private fun MuscleStatus(
         else -> "$d days ago"
     }
     Card(Modifier.fillMaxWidth().padding(top = 12.dp)) {
-        Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+        Column(Modifier.padding(CardPadding), verticalArrangement = Arrangement.spacedBy(6.dp)) {
             Text("Body map", style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold)
             Text(
                 "Each muscle's level is the average of the started exercises that mainly work it. " +
@@ -283,7 +288,7 @@ private fun MuscleStatus(
                 style = MaterialTheme.typography.bodySmall,
             )
             Text(
-                selected?.let { m -> "${m.label}: level ${levels[m]?.let { "%.2f".format(it) } ?: "not started yet"} · last worked ${lastWorked(m)}. Its exercises are lit in the list below." }
+                selected?.let { m -> "${m.label}: level ${levels[m]?.let(::levelText) ?: "not started yet"} · last worked ${lastWorked(m)}. Its exercises are lit in the list below." }
                     ?: selGroup?.let { g -> "${g.label}: the muscles it mainly works" }
                     ?: "Tap a muscle on the map or in the table.",
                 style = MaterialTheme.typography.titleSmall,
@@ -331,7 +336,7 @@ private fun MuscleDayGrid(
     colors: Map<Muscle, Color>,
     lit: Set<Muscle>,
     onPick: (Muscle?) -> Unit,
-    onExercise: (String) -> Unit,
+    onExercise: (String, Int?) -> Unit,
 ) {
     // Yesterday and today as they went, then the forecast.
     val plan = remember(state, records) { Planner.window(library, state, records, today(), 11) }
@@ -345,12 +350,14 @@ private fun MuscleDayGrid(
             }
         }
     }
-    // Only strength work counts as working a muscle; stretches don't.
-    val missed = Muscle.entries.filter { m -> cells.getValue(m).all { day -> day.none { it.first.group.strength } } }
+    // Your rule: every muscle at least 3 times in any 10 days. Only strength work counts; stretches don't.
+    val times = remember(plan) { Planner.coverage(library, plan) }
+    val missed = Muscle.entries.filter { times.getValue(it) < Planner.COVERAGE_TIMES }
     Text(
         "Yesterday, today and the next 9 days: tap an exercise to open it. Swipe sideways for more " +
             "days. Days marked ✓ show what you did; the rest is a forecast that assumes each planned " +
-            "exercise is done in full and rated OK.",
+            "exercise is done in full and rated OK. A green dot marks an exercise that is new that day. " +
+            "The number by each muscle is the fewest times it is worked in any 10 days in a row.",
         style = MaterialTheme.typography.bodySmall,
         color = MaterialTheme.colorScheme.outline,
     )
@@ -364,7 +371,7 @@ private fun MuscleDayGrid(
         ) {
             Box(
                 Modifier.size(20.dp).clip(RoundedCornerShape(4.dp))
-                    .background(if (showStrength) groupColors.getValue(Group.PUSH).copy(alpha = 0.16f) else Color.Transparent)
+                    .background(if (showStrength) StrengthColor.copy(alpha = 0.16f) else Color.Transparent)
                     .border(2.dp, StrengthColor.copy(alpha = if (showStrength) 1f else 0.4f), RoundedCornerShape(4.dp)),
                 contentAlignment = Alignment.Center,
             ) { if (showStrength) Text("✓", style = MaterialTheme.typography.labelSmall, color = StrengthColor) }
@@ -390,14 +397,13 @@ private fun MuscleDayGrid(
         }
     }
     Text(
-        if (missed.isEmpty()) "✓ Every muscle is worked in these 11 days."
-        else "Not worked in these 11 days: ${missed.joinToString { it.label.lowercase() }}.",
+        if (missed.isEmpty()) "✓ Every muscle is worked at least ${Planner.COVERAGE_TIMES} times in any ${Planner.COVERAGE_DAYS} days."
+        else "Under ${Planner.COVERAGE_TIMES} times in ${Planner.COVERAGE_DAYS} days: ${missed.joinToString { "${it.label.lowercase()} (${times.getValue(it)}×)" }}.",
         style = MaterialTheme.typography.titleSmall,
         fontWeight = FontWeight.Bold,
         color = if (missed.isEmpty()) MuscleHigh else Missed,
     )
     val selectedBg = MaterialTheme.colorScheme.primaryContainer
-    val restBg = MaterialTheme.colorScheme.surfaceContainerHighest.copy(alpha = 0.5f)
     val line = MaterialTheme.colorScheme.outlineVariant
     Row(Modifier.fillMaxWidth().padding(top = 4.dp)) {
         // The muscle names stay put while the days scroll.
@@ -426,9 +432,14 @@ private fun MuscleDayGrid(
                         )
                         Row(horizontalArrangement = Arrangement.spacedBy(4.dp), verticalAlignment = Alignment.CenterVertically) {
                             Text(
-                                levels[m]?.let { "%.1f".format(it) } ?: "–",
+                                levelText(levels[m]),
                                 style = MaterialTheme.typography.labelSmall,
                                 fontWeight = FontWeight.Bold,
+                            )
+                            Text(
+                                "${times.getValue(m)}×",
+                                style = MaterialTheme.typography.labelSmall,
+                                color = if (isMissed) Missed else MaterialTheme.colorScheme.outline,
                             )
                             for (g in groupsTraining(library, m).sortedBy { it.ordinal }) {
                                 Text(g.short, style = MaterialTheme.typography.labelSmall, color = groupColors.getValue(g))
@@ -443,8 +454,7 @@ private fun MuscleDayGrid(
                 for (d in plan) {
                     val date = LocalDate.ofEpochDay(d.day)
                     Column(
-                        Modifier.width(DayWidth).fillMaxHeight()
-                            .background(if (d.kind == DayKind.REST) restBg else Color.Transparent),
+                        Modifier.width(DayWidth).fillMaxHeight(),
                         horizontalAlignment = Alignment.CenterHorizontally,
                         verticalArrangement = Arrangement.Center,
                     ) {
@@ -460,12 +470,16 @@ private fun MuscleDayGrid(
                         Text(
                             when {
                                 d.done -> "✓ done"
-                                d.kind == DayKind.REST -> "Rest"
-                                d.kind == DayKind.CAPOEIRA -> "Capo."
+                                // A past day with nothing logged.
+                                d.day < today() -> "missed"
                                 else -> date.format(dayOfMonth)
                             },
                             style = MaterialTheme.typography.labelSmall,
-                            color = if (d.done) MuscleHigh else MaterialTheme.colorScheme.outline,
+                            color = when {
+                                d.done -> MuscleHigh
+                                d.day < today() -> Missed
+                                else -> MaterialTheme.colorScheme.outline
+                            },
                         )
                     }
                 }
@@ -480,8 +494,7 @@ private fun MuscleDayGrid(
                     days.forEachIndexed { i, all ->
                         val here = all.filter { (ex, _) -> if (ex.group.strength) showStrength else showStretch }
                         Row(
-                            Modifier.width(DayWidth).fillMaxHeight()
-                                .background(if (plan[i].kind == DayKind.REST && !isSelected) restBg else Color.Transparent),
+                            Modifier.width(DayWidth).fillMaxHeight(),
                             horizontalArrangement = Arrangement.Center,
                             verticalAlignment = Alignment.CenterVertically,
                         ) {
@@ -500,9 +513,11 @@ private fun MuscleDayGrid(
                                         Modifier.size(each)
                                             .clip(RoundedCornerShape(6.dp))
                                             .then(tile)
-                                            .clickable { onExercise(ex.id) },
+                                            .clickable { onExercise(ex.id, item.variation) },
                                     ) {
                                         StickFigure(f, Modifier.fillMaxSize(), still = true)
+                                        // New that day: the same news as the NEW badge in the workout.
+                                        if (item.new) Box(Modifier.align(Alignment.TopEnd).padding(3.dp).size(8.dp).background(Good, CircleShape))
                                     }
                                 }
                             }
@@ -535,10 +550,13 @@ private fun ExerciseRow(ex: Exercise, state: AppState, lit: Boolean = false, onC
         }
         Column(Modifier.weight(1f)) {
             Text(ex.title, style = MaterialTheme.typography.bodyLarge)
+            // Not started: where it will start, including a level set by hand.
+            val start = Levels.current(state, ex, today())
             Text(
-                if (s == null) "Not started yet"
+                if (s == null) "Not started yet · starts at ${start.variation + 1}/${ex.variations.size} " +
+                    "${ex.variation(start.variation).name}, ${ex.dose(start.variation, start.sets, start.target)}"
                 else "${s.variation + 1}/${ex.variations.size} ${ex.variation(s.variation).name} · " +
-                    "${s.sets} × ${ex.amount(s.variation, s.target)} " +
+                    "${ex.dose(s.variation, s.sets, s.target)} " +
                     "(range ${ex.variation(s.variation).min}–${ex.variation(s.variation).max})",
                 style = MaterialTheme.typography.bodySmall,
             )
@@ -546,7 +564,7 @@ private fun ExerciseRow(ex: Exercise, state: AppState, lit: Boolean = false, onC
         }
         if (s != null) {
             Text(
-                "%.1f".format(Progression.level(ex, s)),
+                levelText(Progression.level(ex, s)),
                 style = MaterialTheme.typography.titleMedium,
                 fontWeight = FontWeight.Bold,
                 color = groupColors.getValue(ex.group),

@@ -7,6 +7,9 @@ import android.net.Uri
 import android.view.KeyEvent
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.size
+import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
@@ -15,7 +18,6 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
 
 /**
  * Controls for whatever music app is playing (YouTube Music, Spotify, ...): previous song,
@@ -27,10 +29,14 @@ import androidx.compose.ui.unit.sp
 fun MusicControls(modifier: Modifier = Modifier) {
     val context = LocalContext.current
     Row(modifier, horizontalArrangement = Arrangement.spacedBy(2.dp), verticalAlignment = Alignment.CenterVertically) {
-        TextButton(onClick = { openYouTubeMusic(context) }) { Text("♪ YouTube Music", style = MaterialTheme.typography.labelMedium) }
-        TextButton(onClick = { mediaKey(context, KeyEvent.KEYCODE_MEDIA_PREVIOUS) }) { Text("⏮", fontSize = 18.sp) }
-        TextButton(onClick = { mediaKey(context, KeyEvent.KEYCODE_MEDIA_PLAY_PAUSE) }) { Text("⏯", fontSize = 18.sp) }
-        TextButton(onClick = { mediaKey(context, KeyEvent.KEYCODE_MEDIA_NEXT) }) { Text("⏭", fontSize = 18.sp) }
+        // Song controls: icons of their own, different from the workout's (previous / skip exercise).
+        TextButton(onClick = { openYouTubeMusic(context) }) {
+            Icon(AppIcons.MusicNote, contentDescription = null, modifier = Modifier.size(16.dp))
+            Text(" YouTube Music", style = MaterialTheme.typography.labelMedium)
+        }
+        IconButton(onClick = { mediaKey(context, KeyEvent.KEYCODE_MEDIA_PREVIOUS) }) { Icon(AppIcons.SkipPrevious, contentDescription = "Previous song") }
+        IconButton(onClick = { mediaKey(context, KeyEvent.KEYCODE_MEDIA_PLAY_PAUSE) }) { Icon(AppIcons.PlayPause, contentDescription = "Play or pause the music") }
+        IconButton(onClick = { mediaKey(context, KeyEvent.KEYCODE_MEDIA_NEXT) }) { Icon(AppIcons.SkipNext, contentDescription = "Next song") }
     }
 }
 
