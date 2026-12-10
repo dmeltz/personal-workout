@@ -39,6 +39,8 @@ object SessionBuilder {
      * A muscle is also done a day early when the next chance to train it comes too late.
      */
     const val MUSCLE_EVERY = 3
+    /** An exercise not done for this many days comes back, so none is left out for long. */
+    const val EXERCISE_EVERY = 10
 
     /** The strength groups a day allows: a capoeira day has no legs or conditioning. Stretches are the cooldown. */
     fun allowedGroups(kind: DayKind): Set<Group> = when (kind) {
@@ -56,7 +58,8 @@ object SessionBuilder {
      * muscles that are warm). Each stretch scores by how much it stretches today's muscles: a primary
      * muscle worked counts 2, a secondary 1, and the same for the stretch's own primary and secondary.
      * The second stretch scores on the muscles the first one left out, so the two cover more.
-     * Ties go to a lower back and pelvis stretch, then to the one done longest ago.
+     * Ties go to a lower back and pelvis stretch, then to the one done longest ago. Only warm muscles
+     * are stretched (Daniel, 2026-12-09): a stretch that touches none of today's muscles is never picked.
      */
     fun cooldown(library: Library, state: AppState, exercises: List<Exercise>, today: Day): List<Exercise> {
         val worked = mutableMapOf<Muscle, Int>()
@@ -68,14 +71,21 @@ object SessionBuilder {
         fun lastDone(ex: Exercise) = state.exerciseState(ex.id)?.lastDone ?: -1L
         val chosen = mutableListOf<Exercise>()
         val left = worked.toMutableMap()
+        fun fit(st: Exercise, muscles: Map<Muscle, Int>) =
+            st.primary.sumOf { 2 * (muscles[it] ?: 0) } + st.secondary.sumOf { muscles[it] ?: 0 }
+        // Stretches for warm muscles only, unless nothing was worked (then any stretch will do).
+        val warm = if (worked.isEmpty()) stretches else stretches.filter { fit(it, worked) > 0 }
         repeat(COOLDOWN_STRETCHES) {
             fun score(st: Exercise): Int {
-                val fit = st.primary.sumOf { 2 * (left[it] ?: 0) } + st.secondary.sumOf { left[it] ?: 0 }
-                // A matching stretch not done for a while gets a bonus, so they all come around.
-                return if (fit > 0 && lastDone(st) <= today - STRETCH_STALE) fit + 4 else fit
+                val f = fit(st, left)
+                // A matching stretch not done for a while gets a bonus, growing the longer it waits,
+                // so they all come around.
+                val waited = today - lastDone(st) - STRETCH_STALE
+                return if (f > 0 && waited >= 0) f + 4 + minOf(waited / 3, 6).toInt() else f
             }
-            val best = stretches.filter { it !in chosen }.minWithOrNull(
-                compareByDescending<Exercise>(::score).thenByDescending { it.lowerBack }
+            val best = warm.filter { it !in chosen }.minWithOrNull(
+                compareByDescending<Exercise>(::score).thenByDescending { fit(it, worked) }
+                    .thenByDescending { it.lowerBack }
                     .thenBy(::lastDone).thenBy { stretches.indexOf(it) },
             ) ?: return@repeat
             chosen += best
@@ -171,6 +181,9 @@ object SessionBuilder {
         fun tired(ex: Exercise) = ex.primary.count { last.getValue(it) >= today - 1 }
 
         val chosen = mutableListOf<Exercise>()
+        // Muscles an exercise mainly works that another exercise today already works hard. Daniel
+        // (2026-12-09): avoid working the same muscle hard twice in one workout when there's a choice.
+        fun overlap(ex: Exercise) = ex.primary.count { m -> chosen.any { m in it.primary } }
         chosen += todaysNew
         val need = Muscle.entries.filter(::due).toMutableSet()
         need -= chosen.flatMap { it.primary }.toSet()
@@ -180,6 +193,7 @@ object SessionBuilder {
                 .sortedWith(
                     // An exercise not done for a week gets a bonus, so every exercise comes around.
                     compareByDescending<Exercise> { it.primary.count { m -> m in need } + (if (lastDone(it) <= today - 7) 1 else 0) }
+                        .thenBy(::overlap)
                         .thenBy(::tired)
                         .thenBy(::lastDone),
                 ).firstOrNull() ?: break
@@ -193,7 +207,8 @@ object SessionBuilder {
         val soon = Muscle.entries.filter { m -> last.getValue(m) <= today - 2 && pool.any { m in it.primary } }.toMutableSet()
         soon -= chosen.flatMap { it.primary }.toSet()
         while (soon.isNotEmpty()) {
-            val best = pool.filter { it !in chosen && it.primary.any { m -> m in soon } && tired(it) == 0 }
+            // Optional extra work: only exercises that don't work today's muscles a second time.
+            val best = pool.filter { it !in chosen && it.primary.any { m -> m in soon } && tired(it) == 0 && overlap(it) == 0 }
                 .sortedWith(
                     compareBy<Exercise> { it.primary.minOf { m -> last.getValue(m) } }
                         .thenByDescending { it.primary.count { m -> m in soon } }
@@ -203,18 +218,24 @@ object SessionBuilder {
             total += seconds(best, stateOf(best))
             soon -= best.primary.toSet()
         }
+        // An exercise left out for [EXERCISE_EVERY] days comes back even if its muscles got work from
+        // others (pike push-ups, whose shoulders the handstand and push-ups already train), one a day.
+        pool.filter { it !in chosen && lastDone(it) in 0..(today - EXERCISE_EVERY) }
+            .minWithOrNull(compareBy(::overlap, ::lastDone))
+            ?.takeIf { total + seconds(it, stateOf(it)) <= budget }
+            ?.let { chosen += it; total += seconds(it, stateOf(it)) }
         // Conditioning comes back every few days.
         if (Group.CONDITIONING in allowed && chosen.none { it.group == Group.CONDITIONING } &&
             lastTrained(Group.CONDITIONING) <= today - CONDITIONING_EVERY
         ) {
-            pool.filter { it.group == Group.CONDITIONING }.minByOrNull(::lastDone)?.let { chosen += it }
+            pool.filter { it.group == Group.CONDITIONING }.minWithOrNull(compareBy(::overlap, ::lastDone))?.let { chosen += it }
         }
         // Too few? Add rested ones, those done longest ago first.
         val minimum = if (light) 2 else MIN_EXERCISES
-        val rest = pool.filter { it !in chosen }.sortedWith(compareBy(::tired, ::lastDone))
-        for (ex in rest) {
-            if (chosen.size >= minimum) break
-            chosen += ex
+        // One not done for a week goes first, then those that don't work today's muscles again.
+        fun stale(ex: Exercise) = if (lastDone(ex) <= today - 7) 0 else 1
+        while (chosen.size < minimum) {
+            chosen += pool.filter { it !in chosen }.minWithOrNull(compareBy(::stale, ::overlap, ::tired, ::lastDone)) ?: break
         }
 
         // Round robin across groups so the same muscles don't work twice in a row. Conditioning goes last.

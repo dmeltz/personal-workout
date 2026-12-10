@@ -413,7 +413,7 @@ figure("STEPUP", [
     dict(hip=(0, 38.5, 2), pitch=10, legL=ik((5, 16, 18), (0, 0, 1)), legR=ik((-5, 0, 0), (0, 0, 1)), armL=fk(-10, 6, 20), armR=fk(30, 6, 30)),
     dict(hip=(0, 47, 10), pitch=18, legL=ik((5, 16, 18), (0, 0, 1)), legR=ik((-5, 15, 4), (0, -0.3, 1), planted=False), armL=fk(15, 6, 20), armR=fk(5, 6, 30)),
     dict(hip=(0, 55.8, 18), legL=ik((5, 16, 18), (0, 0, 1)), legR=ik((-5, 16, 18), (0, 0, 1)), armL=fk(5, 6, 12), armR=fk(5, 6, 12)),
-], ["side", "front"], props=[BOX])
+], ["side", "threeq_low"], props=[BOX])
 
 # ── Core ──
 def forearm_plank(extra=None):
@@ -424,7 +424,7 @@ def forearm_plank(extra=None):
     s["armR"] = ik((-4, 0, j["shR"][2] + 13), (-0.1, -1, 0))
     if extra: s.update(extra)
     return s
-figure("PLANK", [forearm_plank(), forearm_plank(dict(legR=fk(-8, 2, 0)))], ["side", "high"], props=[mat()])
+figure("PLANK", [forearm_plank(), forearm_plank(dict(legR=fk(-8, 2, 0)))], ["side", "threeq"], props=[mat()])
 
 def side_plank(top_arm, top_leg=fk(0, 0, 0), lift=0.0):
     # Lying on the right side, facing the front camera; the right forearm is on the floor.
@@ -457,7 +457,7 @@ def quad(reach_arm=None, reach_leg=None):
     if reach_leg: s[reach_leg] = fk(2, 2, 0)
     return s
 figure("BIRDDOG", [quad(), quad("armL", "legR"), quad(), quad("armR", "legL")],
-       ["side", "high"], props=[mat()], loop=True, ms=4000)
+       ["side", "threeq"], props=[mat()], loop=True, ms=4000)
 
 # ── Conditioning ──
 # Boxing poses (the bag rounds were removed on 2026-11-07; kept for a possible return).
@@ -677,17 +677,19 @@ figure("CALF_ONE_LEG", [calf_step(-28, True), calf_step(55, True)], ["side", "th
 
 # ── Step-ups ──
 def stepup(h, name):
+    # Front foot on the step, push up through it; the back foot leaves the floor and only taps the top.
     figure(name, [
         dict(hip=(0, 38.5, 2), pitch=8, legL=ik((5, h, 18), (0, 0, 1)), legR=ik((-5, 0, 0), (0, 0, 1)), armL=fk(-10, 6, 20), armR=fk(30, 6, 30)),
+        dict(hip=(0, 40 + h - 6, 11), pitch=12, legL=ik((5, h, 18), (0, 0, 1)), legR=ik((-5, h * 0.4 + 3, -3), (0, -0.3, 1), planted=False), armL=fk(15, 6, 20), armR=fk(5, 6, 30)),
         dict(hip=(0, 40 + h - 1.5, 18), legL=ik((5, h, 18), (0, 0, 1)), legR=ik((-5, h, 18), (0, 0, 1)), armL=fk(5, 6, 12), armR=fk(5, 6, 12)),
-    ], ["side", "front"], props=[box(-14, 14, 0, h, 9, 33)])
+    ], ["side", "threeq_low"], props=[box(-14, 14, 0, h, 9, 33)])
 stepup(9, "STEPUP_LOW")
 alias("STEPUP_SLOW", "STEPUP", 3600)
 
 # ── Planks ──
-figure("PLANK_HOLD", [forearm_plank()], ["side", "high"], props=[mat()])
+figure("PLANK_HOLD", [forearm_plank()], ["side", "threeq"], props=[mat()])
 figure("PLANK_LEG_LIFT", [forearm_plank(), forearm_plank(dict(legR=fk(-10, 2, 0))), forearm_plank(), forearm_plank(dict(legL=fk(-10, 2, 0), anchor=("toR", (0, 0, -40), "yz")))],
-       ["side", "high"], props=[mat()], loop=True, ms=4000)
+       ["side", "threeq"], props=[mat()], loop=True, ms=4000)
 
 def knee_plank():
     p = 90 - math.degrees(math.asin((13.5 - 2) / (TORSO + THIGH)))
@@ -696,7 +698,7 @@ def knee_plank():
     s["armL"] = ik((4, 0, j["shL"][2] + 13), (0.1, -1, 0))
     s["armR"] = ik((-4, 0, j["shR"][2] + 13), (-0.1, -1, 0))
     return s
-figure("KNEE_PLANK", [knee_plank()], ["side", "high"], props=[mat()])
+figure("KNEE_PLANK", [knee_plank()], ["side", "threeq"], props=[mat()])
 
 def long_plank():
     p = plank_line(11)
@@ -705,7 +707,7 @@ def long_plank():
     s["armL"] = ik((4, 0, j["shL"][2] + 22), (0.1, -1, 0.3))
     s["armR"] = ik((-4, 0, j["shR"][2] + 22), (-0.1, -1, 0.3))
     return s
-figure("LONG_PLANK", [long_plank()], ["side", "high"], props=[mat()])
+figure("LONG_PLANK", [long_plank()], ["side", "threeq"], props=[mat()])
 
 def knee_side_plank(top_arm):
     s = dict(roll=-90 + 26, hip=(0, 0, 0), legL=fk(0, 0, 90), legR=fk(0, 0, 90), feet="line",

@@ -37,11 +37,41 @@ import kotlin.math.floor
  * first and fainter, so the near arm and leg stand out; the eyes show which way the face points.
  */
 @Composable
-fun StickFigure(figure: Figure, modifier: Modifier, still: Boolean = false) {
+fun StickFigure(figure: Figure, modifier: Modifier, still: Boolean = false, zoom: Boolean = false) {
     val n = figure.frames.size
     // A still figure shows the move's working position: the far end of a back-and-forth move.
     val t = if (still) (if (figure.loop) 0.25f else 1f) else animatedTime(figure)
-    StickFigureAt(figure, modifier, t, n)
+    StickFigureAt(figure, modifier, t, n, if (zoom) contentBox(figure) else FULL_BOX)
+}
+
+private val FULL_BOX = floatArrayOf(0f, 0f, 100f, 104f)
+
+/** The part of the 100 x 104 box the figure uses over all its frames (x0, y0, x1, y1), with a margin. */
+private fun contentBox(figure: Figure): FloatArray {
+    var x0 = Float.MAX_VALUE; var y0 = Float.MAX_VALUE; var x1 = -Float.MAX_VALUE; var y1 = -Float.MAX_VALUE
+    fun add(x: Float, y: Float) { x0 = minOf(x0, x); x1 = maxOf(x1, x); y0 = minOf(y0, y); y1 = maxOf(y1, y) }
+    val r = 5f * figure.scale
+    for (f in figure.frames) {
+        val pts = f.points
+        for (j in 0 until pts.size / 3) add(pts[j * 3], pts[j * 3 + 1])
+        add(pts[Pose.HEAD * 3] - r, pts[Pose.HEAD * 3 + 1] - r)
+        add(pts[Pose.HEAD * 3] + r, pts[Pose.HEAD * 3 + 1] + r)
+    }
+    for (prop in figure.props) when (prop) {
+        is Prop.Line -> { add(prop.x1, prop.y1); add(prop.x2, prop.y2) }
+        is Prop.Dot -> add(prop.x, prop.y)
+        is Prop.Bag -> { add(prop.x, prop.y); add(prop.x + prop.w, prop.y + prop.h) }
+        is Prop.Tether -> add(prop.x, prop.y)
+    }
+    if (figure.floor) add(x0, 90f)
+    val m = 3f
+    return floatArrayOf(x0 - m, y0 - m, x1 + m, y1 + m)
+}
+
+/** A figure much wider than tall (lying on the floor): its views are shown zoomed in, one above the other. */
+private fun isFlat(figure: Figure): Boolean {
+    val b = contentBox(figure)
+    return (b[2] - b[0]) > 1.8f * (b[3] - b[1])
 }
 
 @Composable
@@ -61,16 +91,17 @@ private fun animatedTime(figure: Figure): Float {
 }
 
 @Composable
-private fun StickFigureAt(figure: Figure, modifier: Modifier, t: Float, n: Int) {
+private fun StickFigureAt(figure: Figure, modifier: Modifier, t: Float, n: Int, box: FloatArray) {
     val body = Brand
     val background = MaterialTheme.colorScheme.background
     val propColor = Color(0xFF8E96A4)
 
     Canvas(modifier) {
-        // A 100 x 104 box, scaled to fit and centered.
-        val scale = minOf(size.width / 100f, size.height / 104f)
-        val ox = (size.width - 100f * scale) / 2f
-        val oy = (size.height - 104f * scale) / 2f
+        // The figure's box (the whole 100 x 104 one, or just the part it uses), scaled to fit and centered.
+        val bw = box[2] - box[0]; val bh = box[3] - box[1]
+        val scale = minOf(size.width / bw, size.height / bh)
+        val ox = (size.width - bw * scale) / 2f - box[0] * scale
+        val oy = (size.height - bh * scale) / 2f - box[1] * scale
         fun p(x: Float, y: Float) = Offset(ox + x * scale, oy + y * scale)
 
         // The pose between two frames.
@@ -86,19 +117,22 @@ private fun StickFigureAt(figure: Figure, modifier: Modifier, t: Float, n: Int) 
         fun d(j: Int) = pts[j * 3 + 2]
         fun at(j: Int) = p(x(j), y(j))
 
-        val w = 3.2f * scale * figure.scale
-        if (figure.floor) drawLine(propColor, p(0f, 90f), p(100f, 90f), strokeWidth = 0.8f * scale)
+        // Line widths stay what they are in the full box, so a zoomed figure isn't drawn in thick strokes.
+        val zoomed = (scale / minOf(size.width / 100f, size.height / 104f)).coerceAtLeast(1f)
+        val ls = scale / kotlin.math.sqrt(zoomed)
+        val w = 3.2f * ls * figure.scale
+        if (figure.floor) drawLine(propColor, p(box[0], 90f), p(box[2], 90f), strokeWidth = 0.8f * ls)
         for (prop in figure.props) when (prop) {
             is Prop.Line -> drawLine(
                 if (prop.faint) propColor.copy(alpha = 0.35f) else propColor,
-                p(prop.x1, prop.y1), p(prop.x2, prop.y2), strokeWidth = prop.width * scale, cap = StrokeCap.Round,
+                p(prop.x1, prop.y1), p(prop.x2, prop.y2), strokeWidth = prop.width * ls, cap = StrokeCap.Round,
             )
             is Prop.Dot -> drawCircle(propColor, prop.r * scale, p(prop.x, prop.y))
             is Prop.Bag -> drawRoundRect(
                 Color(0xFFD08050), p(prop.x, prop.y), Size(prop.w * scale, prop.h * scale),
-                CornerRadius(5f * scale * figure.scale), style = Stroke(1.6f * scale),
+                CornerRadius(5f * scale * figure.scale), style = Stroke(1.6f * ls),
             )
-            is Prop.Tether -> drawLine(Color(0xFFDCC878), at(prop.joint), p(prop.x, prop.y), strokeWidth = 1.2f * scale)
+            is Prop.Tether -> drawLine(Color(0xFFDCC878), at(prop.joint), p(prop.x, prop.y), strokeWidth = 1.2f * ls)
         }
 
         // Near parts at full strength, far ones fainter.
@@ -157,6 +191,18 @@ private fun StickFigureAt(figure: Figure, modifier: Modifier, t: Float, n: Int) 
 @Composable
 fun FigureViews(name: String, height: Dp) {
     val views = Figures.views(name)
+    if (views.any(::isFlat)) {
+        // Lying on the floor: full width and zoomed in, so the arms and legs are big enough to read.
+        Column(Modifier.fillMaxWidth(), horizontalAlignment = Alignment.CenterHorizontally) {
+            for (f in views) {
+                StickFigure(f, Modifier.fillMaxWidth().height(height * 0.55f), zoom = true)
+                if (views.size > 1) {
+                    Text(f.label, style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.outline)
+                }
+            }
+        }
+        return
+    }
     Row(Modifier.fillMaxWidth()) {
         for (f in views) {
             Column(Modifier.weight(1f), horizontalAlignment = Alignment.CenterHorizontally) {
