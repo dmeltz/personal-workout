@@ -397,6 +397,7 @@ fun SessionScreen(
                             readAloud = state.readAloud,
                             speak = speaker::say,
                             cue = speaker::interject,
+                            reading = { state.readAloud && speaker.speaking },
                         ) { sets, effort ->
                             speaker.stop()
                             log(ex, sets, effort)
@@ -566,6 +567,8 @@ private fun ExerciseView(
     speak: (String) -> Unit,
     /** Reads a short cue now; instructions still being read carry on after it. */
     cue: (String) -> Unit,
+    /** True while the instructions are still being read aloud: the first set waits for them. */
+    reading: () -> Boolean = { false },
     onLog: (List<Int>, Effort) -> Unit,
 ) {
     val v = ex.variation(es.variation)
@@ -630,7 +633,7 @@ private fun ExerciseView(
     if (v.name != ex.title) Text(ex.title, style = MaterialTheme.typography.titleSmall, color = MaterialTheme.colorScheme.outline)
     // On the hardest variation at the top of its range: said here, not only on the exercise page.
     if (Progression.atTop(ex, es)) TopOfLadderNote(ex)
-    if (step == INTRO) IntroCountdown { step = 0 }
+    if (step == INTRO) IntroCountdown(reading) { step = 0 }
     ex.figureAt(es.variation).let { name -> key(name) { FigureViews(name, 190.dp) } }
     // How to do it and the form cues, right under the figure.
     Text(v.how, style = MaterialTheme.typography.bodyLarge)
@@ -781,6 +784,8 @@ private fun ExerciseView(
 
 /** Seconds to read the instructions before the first set. */
 private const val INTRO_SECONDS = 10
+/** The longest the first set waits for instructions still being read aloud. */
+private const val MAX_READING_WAIT_MS = 60_000
 private const val INTRO = -1
 /** Seconds to change sides in the middle of a one-sided set. */
 private const val SWITCH_SECONDS = 5
@@ -790,22 +795,34 @@ private const val COUNT_READY = 3
 private const val FEEL_SECONDS = 5
 
 /**
- * About 10 seconds to read the instructions, then the first set starts. Instructions still being
- * read aloud carry on during the set.
+ * About 10 seconds to read the instructions, then the first set starts. When the instructions are
+ * read aloud, the set also waits until the reading ends (Daniel, 2026-12-09: the count started over
+ * the explanation), so the count never talks over it. Start now goes ahead at once.
  */
 @Composable
-private fun IntroCountdown(onDoneClick: () -> Unit) {
+private fun IntroCountdown(reading: () -> Boolean, onDoneClick: () -> Unit) {
     val paused = LocalPaused.current
     val onDone by rememberUpdatedState(onDoneClick)
+    val stillReading by rememberUpdatedState(reading)
     var left by remember { mutableIntStateOf(INTRO_SECONDS) }
+    var waiting by remember { mutableStateOf(false) }
     LaunchedEffect(Unit) {
         while (left > 0) { tick(paused); left-- }
+        // Still reading: wait for the end of it (at most a minute, in case speech gets stuck).
+        waiting = true
+        var waited = 0
+        while (waited < MAX_READING_WAIT_MS && (paused.value || stillReading())) {
+            delay(250)
+            if (!paused.value) waited += 250
+        }
+        // A short gap after the last word, so "Start set 1" doesn't run into it.
+        if (waited > 0) tick(paused)
         beep()
         onDone()
     }
     StepCard(highlight = true) {
         Text(
-            "Read the instructions. Set 1 starts in $left s",
+            if (waiting) "Set 1 starts when the instructions end" else "Read the instructions. Set 1 starts in $left s",
             style = MaterialTheme.typography.bodyLarge,
             modifier = Modifier.weight(1f).padding(vertical = 8.dp),
         )
