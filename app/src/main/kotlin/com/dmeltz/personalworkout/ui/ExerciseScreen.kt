@@ -87,6 +87,7 @@ fun ExerciseScreen(
                     Text("Form", style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.Bold)
                     exercise.cuesAt(shownVariation).forEach { Text("• $it", style = MaterialTheme.typography.bodyMedium) }
                     exercise.equipment?.let { Text("Needs: $it", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.outline) }
+                    VideoLink(v.videoUrl)
                 }
             }
             ExerciseMuscles(exercise)
@@ -139,6 +140,7 @@ fun ExerciseScreen(
                                 )
                                 Text(v.how, style = MaterialTheme.typography.bodySmall)
                                 v.cues.forEach { Text("• $it", style = MaterialTheme.typography.bodySmall) }
+                                VideoLink(v.videoUrl, "Video")
                             }
                         }
                     }
