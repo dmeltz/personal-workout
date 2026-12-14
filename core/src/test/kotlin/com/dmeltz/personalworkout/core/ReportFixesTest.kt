@@ -36,10 +36,11 @@ class ReportFixesTest {
         // And a skip from there doesn't push it lower still.
         s = Progression.apply(bear, s, emptyList(), Effort.SKIPPED, 4)
         assertEquals(8, s.target)
-        // Above the easiest variation a skip still steps back as before.
+        // Above the easiest variation one skip stays in the range; a skip after a struggle steps back.
         val push = ex("PUSHUP")
-        val back = Progression.apply(push, Progression.initial(push, 0).copy(variation = 1, target = 6), emptyList(), Effort.SKIPPED, 1)
-        assertEquals(0, back.variation)
+        val low = Progression.initial(push, 0).copy(variation = 1, target = push.variation(1).min)
+        assertEquals(1, Progression.apply(push, low, emptyList(), Effort.SKIPPED, 1).variation)
+        assertEquals(0, Progression.apply(push, low.copy(struggles = 1), emptyList(), Effort.SKIPPED, 1).variation)
     }
 
     @Test fun slowVariationsAreCounted() {

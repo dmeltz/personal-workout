@@ -75,14 +75,35 @@ class CoreTest {
         assertEquals(17, twice.target)
     }
 
-    @Test fun skipsEaseOffAndDropAVariation() {
+    @Test fun skipsEaseOffAndASecondOneDropsAVariation() {
         val pullup = ex("PULLUP")
         var s = Progression.initial(pullup, monday)
         assertEquals("Negative pull-up", pullup.variation(s.variation).name)
+        // One skip at the bottom of the range: the target stays at the bottom, the variation stays.
         s = Progression.apply(pullup, s, emptyList(), Effort.SKIPPED, monday)
+        assertEquals(1, s.variation)
+        assertEquals(pullup.variation(1).min, s.target)
+        assertEquals(1, s.struggles)
+        // A second skip in a row steps back a variation.
+        s = Progression.apply(pullup, s, emptyList(), Effort.SKIPPED, monday + 1)
         assertEquals(0, s.variation)
         assertTrue(s.target in pullup.variation(0).min..pullup.variation(0).max)
-        assertEquals(1, s.struggles)
+    }
+
+    @Test fun aSkipIsNotWork() {
+        val pullup = ex("PULLUP")
+        val s = Progression.initial(pullup, monday).copy(lastDone = monday)
+        assertEquals(monday, Progression.apply(pullup, s, emptyList(), Effort.SKIPPED, monday + 2).lastDone)
+        assertEquals(monday + 2, Progression.apply(pullup, s, listOf(5, 5), Effort.OK, monday + 2).lastDone)
+    }
+
+    @Test fun twoHardInARowStayInTheRange() {
+        val bridge = ex("GLUTE_BRIDGE")
+        val v = bridge.variation(1)
+        val s = Progression.initial(bridge, monday).copy(variation = 1, target = v.min, struggles = 1)
+        val next = Progression.apply(bridge, s, listOf(v.min, v.min), Effort.HARD, monday)
+        assertEquals(1, next.variation)
+        assertEquals(v.min, next.target)
     }
 
     @Test fun topOfTheLadderHoldsTwoSets() {
@@ -151,11 +172,11 @@ class CoreTest {
         assertEquals(DayKind.NORMAL, SessionBuilder.dayKind(new, today + 5))
     }
 
-    @Test fun capoeiraCountsForTheStreak() {
-        val state = Sessions.setCapoeira(AppState(sessionDays = listOf(monday)), monday + 1, true)
+    @Test fun pastCapoeiraDaysStillCountForTheStreak() {
+        val state = AppState(sessionDays = listOf(monday), capoeiraDays = listOf(monday + 1))
         assertEquals(2, state.streak(monday + 1))
-        assertEquals(DayKind.CAPOEIRA, SessionBuilder.dayKind(state, monday + 1))
-        assertEquals(DayKind.NORMAL, SessionBuilder.dayKind(state, monday + 2), "the day after capoeira is a normal day")
+        // Every day is a normal training day now.
+        assertEquals(DayKind.NORMAL, SessionBuilder.dayKind(state, monday + 1))
     }
 
     @Test fun firstSessionStartsTheBasics() {
@@ -165,15 +186,6 @@ class CoreTest {
         assertTrue(plan.minutes in 8..20, "first session takes ${plan.minutes} minutes")
         val groups = plan.exerciseIds.map { ex(it).group }
         assertTrue(groups.distinct().size >= 3)
-    }
-
-    @Test fun capoeiraDaysSkipLegs() {
-        var state = Sessions.start(library, AppState(), SessionBuilder.build(library, AppState(), monday), monday)
-        state = Sessions.setCapoeira(state.copy(activeSession = null), monday + 1, true)
-        val plan = SessionBuilder.build(library, state, monday + 1)
-        val groups = plan.exerciseIds.map { ex(it).group }
-        assertFalse(Group.LEGS in groups, "legs on capoeira day")
-        assertFalse(Group.CONDITIONING in groups)
     }
 
     @Test fun weekBalancesMuscleGroups() {
@@ -416,7 +428,9 @@ class MuscleTest {
         kotlin.test.assertNull(Progression.muscleLevel(lib, state, Muscle.QUADS))
         kotlin.test.assertNull(Progression.muscleLastWorked(lib, state, Muscle.ABS))
         state = state.copy(exercises = mapOf("PUSHUP" to Progression.initial(push, 100).copy(lastDone = 105)))
-        kotlin.test.assertEquals(105L, Progression.muscleLastWorked(lib, state, Muscle.ABS))
+        kotlin.test.assertEquals(105L, Progression.muscleLastWorked(lib, state, Muscle.CHEST))
+        // Only main work counts, as in the planner: abs only help in a push-up.
+        kotlin.test.assertNull(Progression.muscleLastWorked(lib, state, Muscle.ABS))
         val m = Progression.musclesOf(listOf(push, lib.exercise("PLANK")!!))
         kotlin.test.assertEquals(true, m[Muscle.ABS])
         kotlin.test.assertEquals(true, m[Muscle.CHEST])

@@ -36,16 +36,16 @@ class DecemberReportsTest {
         }
     }
 
-    @Test fun sameMuscleRarelyHardTwice() {
-        // Daniel (9 Dec): push-ups and a handstand in one workout both worked his shoulders and triceps
-        // hard. Over two months, days where a muscle is mainly worked by two exercises were 42 of 60 before
-        // the fix. Some stay (bird dog is the only lower-back exercise and also works the glutes, like squats).
+    @Test fun sameMuscleNeverBackToBack() {
+        // Daniel (14 Dec): a muscle worked twice in one workout is fine, but not by two exercises in a row.
         val plan = Planner.nextDays(library, AppState(), monday, 60)
-        val doubled = plan.count { d ->
-            val primaries = d.items.map { ex(it.exerciseId) }.filter { it.group.strength }.flatMap { it.primary }
-            primaries.size != primaries.toSet().size
+        for (d in plan) {
+            val strength = d.items.map { ex(it.exerciseId) }.filter { it.group.strength }
+            val clash = strength.zipWithNext().firstOrNull { (a, b) -> a.primary.any { it in b.primary } }
+            assertEquals(null, clash, "day ${d.day - monday}: ${strength.map { it.id }}")
         }
-        println("days with a muscle worked hard twice: $doubled of ${plan.size}")
-        assertTrue(doubled <= plan.size / 3, "$doubled of ${plan.size} days work a muscle hard twice")
+        // A list with no order that avoids it still gets one where fewest pairs touch.
+        val order = SessionBuilder.order(listOf(ex("PULLUP"), ex("CHINUP"), ex("PUSHUP")))
+        assertEquals(listOf("PULLUP", "PUSHUP", "CHINUP"), order.map { it.id })
     }
 }

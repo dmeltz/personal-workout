@@ -25,7 +25,11 @@ data class ActiveSession(
     val startedAt: Long = 0,
     /** Each exercise logged so far, once each, with what is needed to log it again after Back. */
     val undo: List<Undo> = emptyList(),
+    /** The day already counted as trained before this session (an earlier workout that day). */
+    val countedBefore: Boolean = false,
 ) {
+    /** Whether any exercise in it was really done (not skipped): then its day counts as trained. */
+    val anyDone: Boolean get() = undo.any { it.effort != Effort.SKIPPED }
     val plannedCount: Int get() = exerciseIds.size
     /** How many of the session's exercises are logged (a session saved before [undo] was kept counts its position). */
     val doneCount: Int get() = if (undo.isEmpty()) position.coerceAtMost(exerciseIds.size) else undo.count { it.exerciseId in exerciseIds }
@@ -65,8 +69,33 @@ object Sessions {
                 number = state.sessionsCompleted + 1,
                 kind = plan.kind,
                 exerciseIds = plan.exerciseIds,
+                countedBefore = state.trainedOn(today),
             ),
         )
+    }
+
+    /**
+     * The session's day counts as trained once one of its exercises is really done (Daniel,
+     * 2026-12-14), even if the workout is never finished; an all-skipped session doesn't count.
+     */
+    private fun AppState.countDay(session: ActiveSession): AppState {
+        val day = session.day
+        val days = when {
+            session.anyDone -> (sessionDays + day).distinct().sorted()
+            session.countedBefore -> sessionDays
+            else -> sessionDays - day
+        }
+        return copy(sessionDays = days)
+    }
+
+    /**
+     * Finish now: ends the workout here. The exercises not done yet are left out, not skipped, so
+     * their targets don't change and their muscles stay due.
+     */
+    fun finishNow(state: AppState): AppState {
+        val session = state.activeSession ?: return state
+        val kept = session.exerciseIds.filter { session.logged(it) != null }
+        return state.copy(activeSession = session.copy(exerciseIds = kept, position = kept.size))
     }
 
     /** The user starts the workout: the timer starts, unless it already runs. */
@@ -104,6 +133,7 @@ object Sessions {
         return state.copy(
             exercises = state.exercises + session.undo.associate { it.exerciseId to it.before },
             groupLastTrained = groups,
+            sessionDays = if (session.countedBefore) state.sessionDays else state.sessionDays - session.day,
             activeSession = session.copy(
                 position = 0,
                 warmupDone = false,
@@ -148,11 +178,12 @@ object Sessions {
         }
         val entry = Undo(ex.id, before, groupDayBefore, g, effort, after.variation > before.variation)
         val undo = if (earlier == null) session.undo + entry else session.undo.map { if (it.exerciseId == ex.id) entry else it }
+        val updated = session.copy(position = session.position + 1, undo = undo).recounted()
         return state.copy(
             exercises = state.exercises + (ex.id to after),
             groupLastTrained = trained,
-            activeSession = session.copy(position = session.position + 1, undo = undo).recounted(),
-        )
+            activeSession = updated,
+        ).countDay(updated)
     }
 
     /** The session's counts of easy, hard and skipped exercises and its level-ups, from its logs. */
@@ -172,7 +203,8 @@ object Sessions {
      * had before the log, with the corrected sets and effort. [groupDayBefore] is the day its muscle
      * group was last trained before the log, restored if the correction makes it a skip, unless
      * [groupTrainedByOthers] (another exercise of the same group was done today). Today's
-     * level point is updated when the session is already finished.
+     * level point is updated when the session is already finished. [othersDone]: another exercise
+     * was really done that day, so the day counts as trained whatever this correction says.
      */
     fun correct(
         library: Library,
@@ -184,6 +216,7 @@ object Sessions {
         done: List<Int>,
         effort: Effort,
         today: Day,
+        othersDone: Boolean = true,
     ): AppState {
         val after = Progression.apply(ex, before, done, effort, today)
         val trained = when {
@@ -191,13 +224,16 @@ object Sessions {
             groupDayBefore == null -> state.groupLastTrained - ex.group.name
             else -> state.groupLastTrained + (ex.group.name to groupDayBefore)
         }
-        val corrected = state.copy(exercises = state.exercises + (ex.id to after), groupLastTrained = trained)
+        val days = if (effort != Effort.SKIPPED || othersDone) (state.sessionDays + today).distinct().sorted() else state.sessionDays - today
+        val corrected = state.copy(exercises = state.exercises + (ex.id to after), groupLastTrained = trained, sessionDays = days)
         return Progression.relevel(library, corrected, today)
     }
 
-    /** Finishes the session: counts the day for the streak and records the levels. */
+    /** Finishes the session: its day counts for the streak if an exercise was really done; the levels are recorded. */
     fun finish(library: Library, state: AppState, today: Day): AppState {
-        val days = if (state.trainedOn(today)) state.sessionDays else (state.sessionDays + today).sorted()
+        val session = state.activeSession
+        val days = if (session != null) state.countDay(session).sessionDays
+        else if (state.trainedOn(today)) state.sessionDays else (state.sessionDays + today).sorted()
         val point = Progression.levelPoint(library, state, today)
         val history = if (point == null) state.levelHistory
         else (state.levelHistory.filter { it.day != today } + point).sortedBy { it.day }
@@ -209,18 +245,18 @@ object Sessions {
         )
     }
 
-    /** A session whose last exercise was logged but whose summary wasn't reached still counts. */
-    fun settle(library: Library, state: AppState): AppState {
+    /**
+     * A session whose last exercise was logged but whose summary wasn't reached still counts, and so
+     * does one left part-done on an earlier day (it is finished as it stood, so the next workout gets
+     * its own number). One from an earlier day with nothing logged is dropped.
+     */
+    fun settle(library: Library, state: AppState, today: Day = java.time.LocalDate.now().toEpochDay()): AppState {
         val session = state.activeSession ?: return state
-        return if (session.finished) finish(library, state, session.day) else state
-    }
-
-    /** Marks or unmarks [day] as a capoeira day. On a weekly capoeira day, off means none that week. */
-    fun setCapoeira(state: AppState, day: Day, on: Boolean): AppState {
-        val weekly = weekday(day) in state.capoeiraWeekdays
-        return state.copy(
-            capoeiraDays = if (on && !weekly) (state.capoeiraDays + day).distinct().sorted() else state.capoeiraDays - day,
-            noCapoeiraDays = if (!on && weekly) (state.noCapoeiraDays + day).distinct().sorted() else state.noCapoeiraDays - day,
-        )
+        return when {
+            session.finished -> finish(library, state, session.day)
+            session.day < today && session.undo.isNotEmpty() -> finish(library, finishNow(state), session.day)
+            session.day < today -> state.copy(activeSession = null)
+            else -> state
+        }
     }
 }

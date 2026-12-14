@@ -189,7 +189,6 @@ fun SessionScreen(
                 nextVariation = ex.variation(after.variation).name,
                 nextTarget = after.target,
                 nextSets = after.sets,
-                capoeiraDay = state.isCapoeira(day),
             )
         if (earlier != null) onRecordChanged(record) else onRecord(record)
         records[ex.id] = record
@@ -212,7 +211,10 @@ fun SessionScreen(
     fun correct(index: Int, sets: List<Int>, effort: Effort) {
         val l = logged[index]
         val others = logged.any { it !== l && it.ex.group == l.ex.group && it.record.effort != Effort.SKIPPED }
-        val next = Sessions.correct(library, state, l.ex, l.before, l.groupDayBefore, others, sets, effort, day)
+        // Another exercise really done today, in this workout or an earlier one: the day stays trained.
+        val othersDone = logged.any { it !== l && it.record.effort != Effort.SKIPPED } ||
+            history.any { it.day == day && it.session != l.record.session && it.effort != Effort.SKIPPED }
+        val next = Sessions.correct(library, state, l.ex, l.before, l.groupDayBefore, others, sets, effort, day, othersDone)
         val after = next.exerciseState(l.ex.id) ?: return
         val record = l.record.copy(
             done = if (effort == Effort.SKIPPED) emptyList() else sets,
@@ -323,10 +325,23 @@ fun SessionScreen(
                             contentPadding = PaddingValues(horizontal = 4.dp),
                         ) { PauseAction(Icons.AutoMirrored.Filled.KeyboardArrowRight, "Skip exercise") }
                     }
+                    // Ends the workout here: what's done counts, the rest is left out without a skip.
+                    if (session?.undo?.isNotEmpty() == true) {
+                        OutlinedButton(
+                            onClick = {
+                                speaker.stop()
+                                lastMessage = null
+                                update(Sessions.finishNow(state))
+                                paused.value = false
+                            },
+                            modifier = Modifier.fillMaxWidth().height(48.dp),
+                        ) { Text("Finish now") }
+                    }
                     Text(
                         "Previous exercise: do it again; that replaces its result. " +
                             "Start over: this exercise from its first set. Skip exercise: the same as Skip / " +
-                            "couldn't do it, or, for an exercise already done, keeps its result.",
+                            "couldn't do it, or, for an exercise already done, keeps its result. " +
+                            "Finish now: ends the workout; the exercises not done yet are left for the next days, with no change to their targets.",
                         style = MaterialTheme.typography.bodySmall,
                         color = MaterialTheme.colorScheme.outline,
                     )
@@ -588,7 +603,7 @@ private fun ExerciseView(
     // then how it felt. Even steps are sets, odd ones the rests between them.
     var step by remember(ex.id) { mutableIntStateOf(INTRO) }
     val feelStep = 2 * es.sets - 1
-    // About 5 seconds to say how it felt; with no answer it is logged as OK and the workout moves on.
+    // About 10 seconds to say how it felt; with no answer it is logged as OK and the workout moves on.
     val paused = LocalPaused.current
     var feelLeft by remember(ex.id) { mutableIntStateOf(FEEL_SECONDS) }
     val log by rememberUpdatedState(onLog)
@@ -792,7 +807,7 @@ private const val SWITCH_SECONDS = 5
 /** Seconds to get into position before a counted slow set starts. */
 private const val COUNT_READY = 3
 /** Seconds to say how an exercise felt before it is logged as OK. */
-private const val FEEL_SECONDS = 5
+private const val FEEL_SECONDS = 10
 
 /**
  * About 10 seconds to read the instructions, then the first set starts. When the instructions are

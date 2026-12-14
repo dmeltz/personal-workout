@@ -64,7 +64,7 @@ object Planner {
 
     /** The next [days] days from [today]; today is skipped when it is already trained. */
     fun nextDays(library: Library, state: AppState, today: Day, days: Int = 10): List<DayPlan> {
-        var s = Sessions.settle(library, state).copy(activeSession = null)
+        var s = Sessions.settle(library, state, today).copy(activeSession = null)
         val first = if (s.trainedOn(today)) today + 1 else today
         return (first until first + days).map { day ->
             val kind = SessionBuilder.dayKind(s, day)

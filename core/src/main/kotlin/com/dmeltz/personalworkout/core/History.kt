@@ -24,9 +24,16 @@ object History {
         return same(latest, r) && s.target == r.nextTarget && ex.variation(s.variation).name == r.nextVariation
     }
 
+    /** [day] counts as trained when one of [records] that day was really done (not skipped). */
+    private fun recountDay(state: AppState, records: List<WorkoutRecord>, day: Day): AppState {
+        val done = records.any { it.day == day && it.effort != Effort.SKIPPED }
+        return state.copy(sessionDays = if (done) (state.sessionDays + day).distinct().sorted() else state.sessionDays - day)
+    }
+
     /** The exercise's state just before [r] was logged, as far as the log tells. */
     private fun before(ex: Exercise, s: ExerciseState, records: List<WorkoutRecord>, r: WorkoutRecord): ExerciseState {
-        val previous = records.filter { it.exerciseId == ex.id && it.timestamp < r.timestamp }.maxByOrNull { it.timestamp }
+        // The last day it was really done before [r]: skips don't count (see [ExerciseState.lastDone]).
+        val previous = records.filter { it.exerciseId == ex.id && it.timestamp < r.timestamp && it.effort != Effort.SKIPPED }.maxByOrNull { it.timestamp }
         val struggled = r.effort == Effort.HARD || r.effort == Effort.SKIPPED
         return s.copy(
             variation = r.variationIndex.coerceIn(ex.variations.indices),
@@ -55,7 +62,8 @@ object History {
             nextTarget = after.target,
             nextSets = after.sets,
         )
-        if (!drives(ex, state, records, r)) return state to record
+        val editedRecords = records.map { if (same(it, r)) record else it }
+        if (!drives(ex, state, records, r)) return recountDay(state, editedRecords, r.day) to record
         // The same as a correction on the workout summary: the muscle group's last training day
         // and that day's level point follow the corrected log.
         val g = ex.group.name
@@ -69,13 +77,14 @@ object History {
             else -> state.groupLastTrained + (g to groupDay)
         }
         val edited = state.copy(exercises = state.exercises + (ex.id to after), groupLastTrained = groups)
-        return Progression.relevel(library, edited, r.day) to record
+        return Progression.relevel(library, recountDay(edited, editedRecords, r.day), r.day) to record
     }
 
     /**
-     * Deletes logs. An exercise whose latest log goes back to where it was before it. A day with
-     * no logs left no longer counts for the streak or the level chart, and each workout removed
-     * entirely no longer counts as done.
+     * Deletes logs. An exercise whose latest log goes back to where it was before it, and its muscle
+     * group's last training day goes back to the latest one left. A day with no really done
+     * exercise left no longer counts for the streak; one with no logs left drops out of the level
+     * chart. Each workout removed entirely no longer counts as done.
      */
     fun delete(library: Library, state: AppState, records: List<WorkoutRecord>, gone: List<WorkoutRecord>): AppState {
         var s = state
@@ -87,11 +96,21 @@ object History {
             }
             remaining = remaining.filterNot { same(it, r) }
         }
+        // Only a group's most recent training day can change, as when a log is edited.
+        var groups = s.groupLastTrained
+        for (g in gone.map { it.group }.distinct()) {
+            val goneLast = gone.filter { it.group == g }.maxOf { it.day }
+            if ((groups[g.name] ?: Long.MIN_VALUE) > goneLast) continue
+            val left = remaining.filter { it.group == g && it.effort != Effort.SKIPPED }.maxOfOrNull { it.day }
+            groups = if (left == null) groups - g.name else groups + (g.name to left)
+        }
         val emptyDays = gone.map { it.day }.distinct().filter { d -> remaining.none { it.day == d } }
+        val notTrained = gone.map { it.day }.distinct().filter { d -> remaining.none { it.day == d && it.effort != Effort.SKIPPED } }
         val removedWorkouts = gone.map { it.day to it.session }.distinct()
             .count { k -> remaining.none { (it.day to it.session) == k } }
         return s.copy(
-            sessionDays = s.sessionDays - emptyDays.toSet(),
+            sessionDays = s.sessionDays - notTrained.toSet(),
+            groupLastTrained = groups,
             levelHistory = s.levelHistory.filter { it.day !in emptyDays },
             sessionsCompleted = (s.sessionsCompleted - removedWorkouts).coerceAtLeast(0),
         )

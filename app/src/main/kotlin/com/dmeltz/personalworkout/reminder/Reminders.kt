@@ -52,7 +52,7 @@ object Reminders {
 
     fun notifyIfNeeded(context: Context) {
         val state = Repository.get(context).state
-        val trainingDue = !state.dayDone(today()) && !state.isRestDay(today())
+        val trainingDue = !state.dayDone(today())
         // Tomorrow's weigh-in: remind the evening before, so it happens first thing in the morning.
         val weighInDue = state.weighInDue(today() + 1) && state.weights.isNotEmpty()
         if (!trainingDue && !weighInDue) return

@@ -34,7 +34,11 @@ class Repository private constructor(private val context: Context) {
         private set
 
     private fun load(): AppState = try {
-        if (stateFile.exists()) Migrations.run(library, json.decodeFromString<AppState>(stateFile.readText()))
+        if (stateFile.exists()) {
+            val saved = json.decodeFromString<AppState>(stateFile.readText())
+            // Some migrations redo things from the workout log; it is read only when one is due.
+            Migrations.run(library, saved, today(), if (saved.version < Migrations.CURRENT) records() else emptyList())
+        }
         else AppState(version = Migrations.CURRENT)
     } catch (e: Exception) {
         // Keep the unreadable file for inspection instead of overwriting it.
