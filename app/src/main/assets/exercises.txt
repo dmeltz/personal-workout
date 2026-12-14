@@ -359,8 +359,9 @@ variation: Knee side plank | 15-40 | Knees bent and on the floor.
 figure: KNEE_SIDEPLANK
 variation: Side plank | 15-45 | Feet stacked, or one in front of the other for balance.
 figure: SIDEPLANK
-variation: Side plank with top leg raised | 15-30 | Lift the top leg and hold it up.
+variation: Side plank with top leg raised | 15-30 | Lift the top leg a little and keep it up for the whole hold. Lower it only when the time is up, then switch sides.
 figure: SIDEPLANK_LEG
+cue: One lift per side: the leg stays up for the full target time, no up-and-down reps.
 
 @exercise DEAD_BUG
 title: Dead bug
