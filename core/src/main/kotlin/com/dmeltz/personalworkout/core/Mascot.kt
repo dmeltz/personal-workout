@@ -11,7 +11,6 @@ object Mascot {
     /** Pip's mood at [hour] (0–23) on [today], given the state and the reminder time. */
     fun mood(state: AppState, today: Day, hour: Int): Mood {
         if (state.dayDone(today)) return Mood.HAPPY
-        if (state.isRestDay(today)) return Mood.CALM
         val angryFrom = state.reminderHour.coerceIn(15, 23)
         return when {
             hour >= angryFrom -> Mood.ANGRY

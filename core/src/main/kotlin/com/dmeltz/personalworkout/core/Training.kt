@@ -17,6 +17,7 @@ data class ExerciseState(
     val target: Int,
     val sets: Int,
     val introducedOn: Day,
+    /** The last day it was really done. A skip doesn't move it, so a skipped exercise's muscles still count as due. */
     val lastDone: Day = -1,
     val times: Int = 0,
     /** Logs in a row rated hard or skipped. */
@@ -147,9 +148,15 @@ const val WEIGH_IN_DAYS = 7
 
 /** Updates a saved state to the current exercise library. */
 object Migrations {
-    const val CURRENT = 3
+    const val CURRENT = 4
 
-    fun run(library: Library, state: AppState, today: Day = java.time.LocalDate.now().toEpochDay()): AppState {
+    /** [records]: the whole workout log, for migrations that redo something from it. */
+    fun run(
+        library: Library,
+        state: AppState,
+        today: Day = java.time.LocalDate.now().toEpochDay(),
+        records: List<WorkoutRecord> = emptyList(),
+    ): AppState {
         var s = state
         if (s.version < 1) {
             // Version 1: alternating moves (dead bug, bird dog, archer push-up, Cossack squat) count per
@@ -179,6 +186,20 @@ object Migrations {
                 noCapoeiraDays = emptyList(),
                 restDays = (s.restDays + rest).distinct().sorted(),
                 restWeekdays = emptyList(),
+            )
+        }
+        if (s.version < 4 && records.isNotEmpty()) {
+            // Version 4 (2026-12-14): a skip no longer counts as doing an exercise. Each exercise's
+            // last day comes from its last log that wasn't skipped, and a day counts as trained when
+            // at least one exercise was really done that day (a part-done workout counts, an
+            // all-skipped one doesn't).
+            val real = records.filter { it.effort != Effort.SKIPPED }
+            val lastReal = real.groupBy { it.exerciseId }.mapValues { (_, rs) -> rs.maxOf { it.day } }
+            val logged = records.map { it.day }.toSet()
+            val realDays = real.map { it.day }.toSet()
+            s = s.copy(
+                exercises = s.exercises.mapValues { (id, es) -> es.copy(lastDone = lastReal[id] ?: -1) },
+                sessionDays = (s.sessionDays.filter { it !in logged } + realDays).distinct().sorted(),
             )
         }
         // Exercises taken out of the library (bag rounds, 2026-11-07) leave today's unfinished session.
@@ -276,6 +297,8 @@ object Progression {
         val achieved = done.minOrNull() ?: 0
         val hit = done.isNotEmpty() && achieved >= s.target
         val struggles = if (effort == Effort.HARD || effort == Effort.SKIPPED) s.struggles + 1 else 0
+        // Already struggling (the last log was hard or skipped) before this one.
+        val struggledBefore = s.struggles >= 1
 
         var variation = s.variation
         var target = when (effort) {
@@ -284,8 +307,9 @@ object Progression {
             Effort.OK -> if (hit) maxOf(s.target + small(ex), achieved) else achieved
             Effort.EASY -> if (hit) maxOf(s.target + big(ex), achieved + small(ex)) else maxOf(s.target, achieved)
         }
-        // Two hard sessions in a row: ease off a step even if the target was reached.
-        if (effort == Effort.HARD && hit && struggles >= 2) target -= small(ex)
+        // Two hard sessions in a row: ease off a step even if the target was reached, but not below
+        // the variation's range (it was done in full, so it's no reason to step back a variation).
+        if (effort == Effort.HARD && hit && struggles >= 2) target = maxOf(target - small(ex), minOf(s.target, v.min))
 
         if (target > v.max) {
             // Past the top of the range: the next variation, or, on the hardest one, the target stays
@@ -293,20 +317,23 @@ object Progression {
             if (variation < ex.variations.lastIndex) { variation++; target = ex.variation(variation).min }
             else target = v.max
         } else if (target < v.min) {
-            if (variation > 0 && (effort == Effort.SKIPPED || achieved < v.min)) {
+            // A real miss below the range steps back a variation. A skip does only when it follows a
+            // hard or skipped log (one skip on 2026-11-25 had sent single-leg bridges back to two legs).
+            val stepBack = if (effort == Effort.SKIPPED) struggledBefore else achieved < v.min
+            if (variation > 0 && stepBack) {
                 variation--
                 val prev = ex.variation(variation)
                 target = prev.max - (prev.max - prev.min) / 3
             }
             // The easiest variation: the target may go below its range for what was really done, but
             // a skip alone doesn't (two skipped bear holds had made it 1 s, Daniel's report 2026-12-01).
-            else if (variation == 0 && effort == Effort.SKIPPED) target = maxOf(target, minOf(s.target, v.min))
+            else if (effort == Effort.SKIPPED) target = maxOf(target, minOf(s.target, v.min))
         }
         return s.copy(
             variation = variation,
             target = target.coerceAtLeast(1),
             sets = ex.sets,
-            lastDone = today,
+            lastDone = if (effort == Effort.SKIPPED) s.lastDone else today,
             times = s.times + 1,
             struggles = struggles,
         )
@@ -325,9 +352,12 @@ object Progression {
         return if (levels.isEmpty()) null else levels.average()
     }
 
-    /** The last day an exercise worked [muscle] (as primary or secondary), or null if never. */
+    /**
+     * The last day an exercise really done (not skipped) mainly worked [muscle], or null if never: the
+     * same rule as the planner, the plan table and the 3-in-10 line.
+     */
     fun muscleLastWorked(library: Library, state: AppState, muscle: Muscle): Day? =
-        library.exercises.filter { it.group.strength && (muscle in it.primary || muscle in it.secondary) }
+        library.exercises.filter { it.group.strength && muscle in it.primary }
             .mapNotNull { state.exerciseState(it.id)?.lastDone?.takeIf { d -> d >= 0 } }
             .maxOrNull()
 

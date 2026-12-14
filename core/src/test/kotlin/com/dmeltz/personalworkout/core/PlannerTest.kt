@@ -10,17 +10,13 @@ class PlannerTest {
     private val library = LibraryParser.parse(File("../app/src/main/assets/exercises.txt").readText())
     private val monday: Day = LocalDate.of(2026, 11, 2).toEpochDay()
 
-    @Test fun tenDaysWithRestAndCapoeira() {
+    @Test fun tenTrainingDays() {
+        // An old capoeira date doesn't change the plan: every day is a training day.
         val state = AppState(capoeiraDays = listOf(monday + 1))
         val plan = Planner.nextDays(library, state, monday, 10)
         assertEquals(10, plan.size)
         assertEquals((monday until monday + 10).toList(), plan.map { it.day })
-        // Saturday is the default rest day.
-        assertTrue(plan.filter { SessionBuilder.dayKind(state, it.day) == DayKind.REST }.all { !it.training })
-        assertEquals(DayKind.CAPOEIRA, plan[1].kind)
-        assertTrue(plan.filter { it.kind != DayKind.REST }.all { it.training })
-        // No legs on capoeira day.
-        for (d in plan.subList(1, 2)) assertTrue(d.items.none { library.exercise(it.exerciseId)!!.group == Group.LEGS })
+        assertTrue(plan.all { it.kind == DayKind.NORMAL && it.training })
         // Targets grow when the same exercise comes back.
         val pushups = plan.flatMap { d -> d.items.filter { it.exerciseId == plan[0].items[0].exerciseId } }
         assertTrue(pushups.size >= 2 && pushups.zipWithNext().all { (a, b) -> b.variation > a.variation || b.target >= a.target })
@@ -51,10 +47,8 @@ class PlannerTest {
     }
 
     @Test fun everyMuscleThreeTimesInEveryTenDays() {
-        // Training every day (the default since 2026-11-13), every day but Saturday, and with weekly
-        // capoeira days: on Thursday and Sunday, Tuesday and Thursday, and three times a week.
-        val states = listOf(AppState(), AppState(restWeekdays = listOf(6))) +
-            listOf(listOf(4, 7), listOf(2, 4), listOf(1, 3, 5)).map { AppState(capoeiraWeekdays = it) }
+        // Training every day (since 2026-11-13).
+        val states = listOf(AppState())
         for (state in states) {
             val plan = Planner.nextDays(library, state, monday, 60)
             for (w in plan.windowed(10)) {

@@ -65,7 +65,7 @@ class MainActivity : ComponentActivity() {
             AppTheme {
                 var state by remember {
                     // A session whose last answer was given while the app was closed still counts.
-                    mutableStateOf(Sessions.settle(repo.library, repo.state).also { if (it != repo.state) repo.save(it) })
+                    mutableStateOf(Sessions.settle(repo.library, repo.state, today()).also { if (it != repo.state) repo.save(it) })
                 }
                 var stack by remember { mutableStateOf(listOf<Screen>(Screen.Home)) }
                 val screen = stack.last()
@@ -80,7 +80,7 @@ class MainActivity : ComponentActivity() {
                 fun pop() {
                     if (stack.size <= 1) return
                     if (stack.last() is Screen.Session) {
-                        update(Sessions.settle(repo.library, state))
+                        update(Sessions.settle(repo.library, state, today()))
                         StreakWidget.updateAll(this@MainActivity)
                     }
                     stack = stack.dropLast(1)
