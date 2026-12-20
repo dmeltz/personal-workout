@@ -465,12 +465,7 @@ private fun TodaysPlan(library: Library, exercises: List<Exercise>, warmup: List
                 )
             }
             val yoga = warmup.count { it.yoga }
-            val moves = warmup.size - yoga
-            PlanRow("Warm-up", when {
-                yoga == 0 -> "$moves moves"
-                moves == 0 -> "yoga flow"
-                else -> "$moves moves + yoga flow"
-            }, warmupSeconds)
+            PlanRow("Warm-up", if (yoga > 0) "${warmup.size - yoga} moves + yoga flow" else "${warmup.size} moves", warmupSeconds)
             rows.forEachIndexed { i, (ex, es, seconds) ->
                 if (ex.group == Group.FLEXIBILITY && rows.getOrNull(i - 1)?.first?.group != Group.FLEXIBILITY) {
                     Text("Cooldown stretches", style = MaterialTheme.typography.labelLarge, color = groupColors.getValue(Group.FLEXIBILITY))
@@ -535,12 +530,7 @@ private fun WarmupView(moves: List<WarmupMove>, speak: (String) -> Unit, onStart
         beep()
         if (index < moves.lastIndex) index++ else onDone()
     }
-    val minutes = aboutMinutes(moves.sumOf { it.seconds })
-    PipSays(
-        Mood.CALM,
-        if (moves.all { it.yoga }) "About $minutes of yoga to warm up first. Your back will thank you."
-        else "About $minutes of warm-up first, ending with a little yoga. Your joints will thank you.",
-    )
+    PipSays(Mood.CALM, "About ${aboutMinutes(moves.sumOf { it.seconds })} of warm-up first, ending with a little yoga. Your joints will thank you.")
     Text("Warm-up", style = MaterialTheme.typography.headlineSmall, fontWeight = FontWeight.Bold)
     // The current move's figure (the first one before the timer starts).
     val shownMove = moves.getOrNull(index.coerceAtLeast(0))
