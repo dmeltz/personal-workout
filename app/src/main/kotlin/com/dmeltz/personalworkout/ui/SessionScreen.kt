@@ -707,7 +707,7 @@ private fun ExerciseView(
         when {
             ex.measure != Measure.REPS && es.sets == 1 -> "The hold starts by itself"
             ex.measure != Measure.REPS -> "Sets: each hold starts by itself"
-            v.tempo.isNotEmpty() -> "Sets: the app counts each slow rep"
+            v.tempo.isNotEmpty() -> "Sets: tap Start, the app counts each rep"
             else -> "Sets: tap Done after each one"
         },
         style = MaterialTheme.typography.titleMedium,
@@ -715,7 +715,7 @@ private fun ExerciseView(
     )
     Text(
         if (ex.measure == Measure.REPS && v.tempo.isNotEmpty()) {
-            "Follow the count: " + v.tempo.joinToString(", ") { "${it.word.lowercase()} ${it.seconds} s" } +
+            "Tap Start for each set, then follow the count: " + v.tempo.joinToString(", ") { "${it.word.lowercase()} ${it.seconds} s" } +
                 ". The set ends at the target; tap Done to stop early."
         } else if (ex.measure == Measure.REPS) "Change a number if you did more or fewer reps." else "Stop a hold early if your form breaks; what you held is logged.",
         style = MaterialTheme.typography.bodySmall,
@@ -756,6 +756,7 @@ private fun ExerciseView(
             Progression.atTop(ex, next) -> "Top of the ladder: $amount"
             next.target > es.target -> "Next time up to $amount"
             next.target < es.target -> "Next time down to $amount"
+            effort == Effort.OK && next.oks > 0 -> "OK ${next.oks} of ${Progression.OKS_TO_RAISE}: the same, $amount"
             else -> "Next time the same, $amount"
         }
     }
@@ -786,7 +787,7 @@ private fun ExerciseView(
     }
     SecondButton("Skip / couldn't do it", onClick = { onLog(emptyList(), Effort.SKIPPED) })
     Text(
-        "Skip: ${nextTime(Effort.SKIPPED).replaceFirstChar { it.lowercase() }}. Easy moves you up faster, OK a little, Hard keeps the target where you reached.",
+        "Skip: ${nextTime(Effort.SKIPPED).replaceFirstChar { it.lowercase() }}. Easy moves you up now, ${Progression.OKS_TO_RAISE} OKs in a row move you up a step, Hard keeps the target where you reached.",
         style = MaterialTheme.typography.bodySmall,
         color = MaterialTheme.colorScheme.outline,
     )
@@ -903,10 +904,19 @@ private fun SetRow(
         repSide = 2
     }
     // The tempo counter: after a few seconds to get ready, each phase of each rep is said as it
-    // starts, a short beep marks the seconds in between, and the reps are counted aloud. At the target
+    // starts, a short beep marks the seconds in between, and each rep's number is said with its last phase. At the target
     // the side or the set ends by itself; Done before that logs the reps counted so far.
     val say2 by rememberUpdatedState(say)
-    val counting = active && measure == Measure.REPS && tempo.isNotEmpty() && !(repsBySide && repSide == 0)
+    // A counted set waits for Start: the app says it's time, and the count begins on the tap
+    // (Daniel's report, 2026-12-15). The second side of a one-sided set follows its change of side.
+    val counted = measure == Measure.REPS && tempo.isNotEmpty()
+    var started by remember { mutableStateOf(false) }
+    LaunchedEffect(active) {
+        if (!active) started = false
+        else if (counted) say2("Time for ${label.lowercase()}. Tap Start when you're ready.")
+    }
+    val waiting = active && counted && !started
+    val counting = active && counted && started && !(repsBySide && repSide == 0)
     var elapsed by remember { mutableIntStateOf(-COUNT_READY) }
     val needed = if (alternate) target * 2 else target
     fun countedValue() = Tempo.repsDone(tempo, elapsed.coerceAtLeast(0)).let { if (alternate) it / 2 else it }
@@ -920,7 +930,8 @@ private fun SetRow(
             val reps = Tempo.repsDone(tempo, elapsed)
             val pos = Tempo.at(tempo, elapsed)
             if (reps >= needed && needed > 0) {
-                say2("$reps. Good")
+                // The number was said on the way up; only the end of the set is said here.
+                say2("Good")
                 beep(short = false)
                 when {
                     repsBySide && repSide == 1 -> { change(countedValue()); repSide = 0 }
@@ -930,8 +941,10 @@ private fun SetRow(
                 return@LaunchedEffect
             }
             val word = tempo[pos.phase].word
+            // The rep's number is said with its last phase ("Up, 3"), as the rep ends: said with the
+            // next rep's first word it came after that rep had started (Daniel's report, 2026-12-15).
             when {
-                pos.phaseStart && pos.phase == 0 && reps > 0 -> say2("$reps. $word")
+                pos.phaseStart && pos.phase == tempo.lastIndex -> say2("$word, ${reps + 1}")
                 pos.phaseStart -> say2(word)
                 else -> beep(short = true)
             }
@@ -977,6 +990,9 @@ private fun SetRow(
                     color = if (running || bySide) Good else MaterialTheme.colorScheme.outline,
                 )
             }
+            if (waiting) {
+                Text("tap Start", style = MaterialTheme.typography.labelMedium, fontWeight = FontWeight.Bold, color = Good)
+            }
             if (counting) {
                 Text(
                     if (elapsed < 0) "ready ${-elapsed}" else Tempo.at(tempo, elapsed).let { "${tempo[it.phase].word} ${it.second}" },
@@ -1007,6 +1023,8 @@ private fun SetRow(
                     onEnd()
                 } else onStart()
             }) { Text(if (running) "Stop" else "Start") }
+        } else if (waiting) {
+            Button(onClick = { started = true }, contentPadding = androidx.compose.foundation.layout.PaddingValues(horizontal = 12.dp)) { Text("Start") }
         } else if (active && repsBySide && repSide == 1) {
             // First side done: the change of side comes next, then the second side.
             Button(onClick = { if (counting && elapsed >= 0) change(countedValue()); repSide = 0 }, contentPadding = androidx.compose.foundation.layout.PaddingValues(horizontal = 12.dp)) { Text("Side done") }

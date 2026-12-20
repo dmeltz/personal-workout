@@ -53,7 +53,8 @@ this file disagree, one of them is a bug: ask Daniel which.
 - Strength exercises are always 2 sets. Sets never change and are not part of the level. Stretches
   are one hold, 30 to 60 s, then a deeper variation.
 - Each exercise is a ladder of variations, each with a target range (about 6 to 15 reps). Easy: +2
-  reps or +10 s. OK: +1 or +5. Hard: the target holds; a second hard in a row eases off one step, but
+  reps or +10 s. OK: the target holds until the 5th OK in a row at the full target, which adds +1 or +5
+  (Daniel, 2026-12-17; Easy, Hard, a skip or a miss starts the count again). Hard: the target holds; a second hard in a row eases off one step, but
   not below the variation's range. Fewer than the target: next time is what was done.
 - Past the top of a range: the next variation, at the bottom of its range. At the top of the hardest
   variation the target stays there, and the app tells Daniel to decide what is next with Claude.
@@ -69,8 +70,10 @@ this file disagree, one of them is a bug: ask Daniel which.
 
 - The instructions and every form cue are read aloud each time; the first set waits until the reading
   ends.
-- Sets and rests run by themselves. Slow variations have a spoken tempo counter. One-sided sets have a
-  5 s change-side step with "Change side" said.
+- Sets and rests run by themselves. Slow variations and calf raises have a spoken tempo counter: a
+  counted set waits for Start ("Time for set 2. Tap Start when you're ready.") and each rep's number
+  is said with its last phase ("Up, 3"), 2026-12-15. One-sided sets have a 5 s change-side step with
+  "Change side" said.
 - After the last set: Easy, OK or Hard. No answer in 10 seconds logs OK (2026-12-14).
 - Pause panel: previous exercise (doing it again replaces its result), start over, skip exercise,
   Finish now, restart the whole workout.

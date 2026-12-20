@@ -81,7 +81,8 @@ class ConsistencyTest {
 
     @Test fun whyTodaySaysWhenTheLevelWasSetByHand() {
         val squat = ex("SQUAT")
-        val before = ExerciseState(variation = 1, target = 12, sets = 2, introducedOn = monday)
+        // The 5th OK in a row: the target goes up.
+        val before = ExerciseState(variation = 1, target = 12, sets = 2, introducedOn = monday, oks = 4)
         val after = Progression.apply(squat, before, listOf(12, 12), Effort.OK, monday)
         val r = WorkoutRecord(
             timestamp = 1, day = monday, session = 1, exerciseId = squat.id, exercise = squat.title, group = squat.group,
@@ -108,7 +109,7 @@ class ConsistencyTest {
 
     @Test fun correctingInPastWorkoutsRedoesTheDaysLevelPoint() {
         val e = ex("PUSHUP")
-        val before = AppState().initialState(e, monday)
+        val before = AppState().initialState(e, monday).copy(oks = Progression.OKS_TO_RAISE - 1)
         val after = Progression.apply(e, before, List(before.sets) { before.target }, Effort.OK, monday)
         val r = WorkoutRecord(
             timestamp = 1, day = monday, session = 1, exerciseId = e.id, exercise = e.title, group = e.group,

@@ -62,8 +62,15 @@ class CoreTest {
         assertEquals(6, s.target)
         s = Progression.apply(pushup, s, listOf(6, 6), Effort.EASY, monday)
         assertEquals(8, s.target)
-        s = Progression.apply(pushup, s, listOf(8, 8), Effort.OK, monday + 1)
+        // OK keeps the target until the 5th OK in a row (Daniel, 2026-12-17).
+        for (i in 1..4) {
+            s = Progression.apply(pushup, s, listOf(8, 8), Effort.OK, monday + i)
+            assertEquals(8, s.target)
+            assertEquals(i, s.oks)
+        }
+        s = Progression.apply(pushup, s, listOf(8, 8), Effort.OK, monday + 5)
         assertEquals(9, s.target)
+        assertEquals(0, s.oks)
         s = s.copy(target = 15)
         s = Progression.apply(pushup, s, listOf(15, 15), Effort.EASY, monday + 2)
         assertEquals(2, s.variation)
