@@ -669,6 +669,7 @@ figure: FX_DEEP_SQUAT_ARMS
 
 // ───────────────────────────── WARM-UP ─────────────────────────────
 
+// Joint moves: off for now (Library.JOINT_MOVES = false, Daniel 2026-12-20), kept to bring back.
 @warmup
 move: March on the spot, swinging your arms | 30 | WU_MARCH
 move: Arm circles, forward then back | 20 | WU_ARMS

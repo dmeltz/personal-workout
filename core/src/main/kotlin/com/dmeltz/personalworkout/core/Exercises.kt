@@ -202,12 +202,19 @@ data class Library(
     /** The yoga flow: [yoga] in order, [YOGA_ROUNDS] times (the same every day). */
     fun yogaFor(@Suppress("UNUSED_PARAMETER") day: Day): List<WarmupMove> = List(YOGA_ROUNDS) { yoga }.flatten()
 
-    /** The whole warm-up for a day: the joint moves, then the day's yoga. */
-    fun warmupFor(day: Day): List<WarmupMove> = warmup + yogaFor(day)
+    /** The whole warm-up for a day: the joint moves (when [JOINT_MOVES] is on), then the day's yoga. */
+    fun warmupFor(day: Day): List<WarmupMove> = (if (JOINT_MOVES) warmup else emptyList()) + yogaFor(day)
 
     companion object {
         /** Rounds of the yoga flow in each warm-up (about 2 minutes). */
         const val YOGA_ROUNDS = 3
+
+        /**
+         * Whether the warm-up starts with the joint moves (@warmup in exercises.txt). Off since
+         * 2026-12-20: Daniel wants only the yoga flow for now. The moves stay in exercises.txt;
+         * set this back to true to bring them back.
+         */
+        const val JOINT_MOVES = false
     }
 
     private val byId = exercises.associateBy { it.id }
