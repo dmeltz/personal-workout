@@ -674,6 +674,7 @@ private fun ExerciseView(
         Spacer(Modifier.width(6.dp))
         Text("Read the instructions aloud")
     }
+    VideoLink(v.videoUrl)
     ExerciseMuscles(ex)
     Card(
         Modifier.fillMaxWidth(),

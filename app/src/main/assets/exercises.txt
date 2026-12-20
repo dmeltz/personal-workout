@@ -4,6 +4,7 @@
 // the plan: all intro 1 exercises are in the first week, the rest come in one at a time.
 // Ranges are per set (reps, or seconds). One-sided moves ("sides: each" or "sides: alternate", or the same
 // at the end of a variation line) always count per side: 8 means 8 on the left and 8 on the right.
+// "video:" after a variation is the YouTube id of a video that demonstrates it (Watch on YouTube).
 // The goal is muscle build-up, so most ranges sit around 6-15 reps, and harder variations replace endless reps.
 
 // ───────────────────────────── PUSH ─────────────────────────────
@@ -23,17 +24,22 @@ cue: Hands a little wider than shoulders, elbows about 45° from your body, not 
 cue: Lower until your chest is a fist from the floor, then push the floor away.
 variation: Incline push-up | 8-15 | Hands on a sturdy table, counter or windowsill. The higher the surface, the easier.
 figure: PUSHUP_INCLINE
+video: y8I66lWtNB8
 variation: Push-up | 6-15 | Hands on the floor.
 figure: PUSHUP
+video: zF0jbubK_jU
 cue: If your hips sag, rest and finish the set on a table instead.
 variation: Slow push-up | 6-12 | 3 seconds down, 1 second pause just above the floor, then push up.
 figure: PUSHUP_SLOW
+video: 6URcQFbGZTA
 tempo: Down 3, Hold 1, Up 1
 variation: Feet-elevated push-up | 6-12 | Feet on a chair or step, hands on the floor.
 figure: PUSHUP_FEET_UP
+video: 4aUUcfwyfE0
 cue: Keep your hips in line: the raised feet make them want to pike up.
 variation: Archer push-up | 3-6 | Hands very wide. Lower toward one hand while the other arm stays almost straight, then push up and lower toward the other hand. | alternate
 figure: ARCHER_PUSHUP
+video: 91e47oNbSdA
 
 @exercise PIKE
 title: Pike push-up
@@ -50,11 +56,14 @@ cue: Lower the top of your head toward a spot a little in front of your hands, e
 cue: Push back up until your arms are straight. Shoulders do the work.
 variation: Pike push-up | 5-12 | Feet on the floor, walked in close to your hands.
 figure: PIKE
+video: CDBKxS-a4qQ
 variation: Slow pike push-up | 5-12 | 3 seconds down, then push up.
 figure: PIKE_SLOW
+video: CDBKxS-a4qQ
 tempo: Down 3, Up 1
 variation: Feet-elevated pike push-up | 5-10 | Feet on a chair, hips stacked as high above your shoulders as you can.
 figure: PIKE_FEET_UP
+video: 8URA3YSur2M
 cue: Start with your knees bent if your hamstrings are tight.
 
 @exercise CLOSE_PUSHUP
@@ -72,10 +81,13 @@ cue: Elbows brush your ribs on the way down. This moves the work to the triceps.
 cue: Body stays in one straight line, same as a normal push-up.
 variation: Close-grip incline push-up | 8-15 | Hands on a table or counter.
 figure: CLOSE_INCLINE
+video: XARFPzMnEJU
 variation: Close-grip push-up | 6-12 | Hands on the floor.
 figure: CLOSE_PUSHUP
+video: zGEkpb42jhU
 variation: Diamond push-up | 5-12 | Index fingers and thumbs touch to make a diamond under your chest.
 figure: DIAMOND_PUSHUP
+video: K8bKxVcwjrk
 cue: If your wrists or elbows complain, go back to the close-grip version.
 
 @exercise HANDSTAND
@@ -95,14 +107,18 @@ cue: Ribs in and glutes squeezed so your body is one straight line, not a banana
 cue: To come down, step down the way you went up, or turn one hand and cartwheel out (your capoeira aú).
 variation: Wall L-hold | 15-40 | Hands on the floor about a leg's length out from the wall, feet against it. Walk your feet up the wall to hip height and walk your hands in until your hips are over your shoulders, body in an L.
 figure: HS_WALL_L
+video: kShJnmKMaVc
 variation: Chest-to-wall handstand | 15-45 | Start in a push-up position with your feet at the wall. Walk your feet up the wall and your hands in until your chest almost touches it, then hold.
 figure: HS_CHEST_WALL
+video: Qi_0GdeVTqc
 cue: Walk down the same way. Your hands end a hand's width from the wall.
 variation: Back-to-wall handstand | 15-45 | Hands about a hand's length from the wall. Kick up one leg at a time and let your heels rest on the wall, then hold.
 figure: HS_BACK_WALL
+video: hLYXOP-rFk8
 cue: Take your heels off the wall for a second or two at a time when the hold feels easy.
 variation: Freestanding handstand | 5-20 | Kick up away from the wall, on grass or near the wall as a backstop, and balance on your hands. Count your best hold of each try.
 figure: HANDSTAND
+video: Srdcf58Ieos
 
 // ───────────────────────────── PULL ─────────────────────────────
 
@@ -121,13 +137,17 @@ cue: Overhand grip, hands a little wider than your shoulders, thumbs around the 
 cue: Breathe normally. Stop the set when your grip starts to slip, not after.
 variation: Supported hang | 20-45 | Feet on a chair under the bar, carrying some of your weight.
 figure: HANG_SUPPORTED
+video: yUWQ6qj0duw
 variation: Dead hang | 20-60 | Hang with your whole weight, arms straight and shoulders relaxed.
 figure: HANG_DEAD
+video: jBZCzK9zlxk
 variation: Active hang | 20-50 | Pull your shoulders down away from your ears without bending your arms, and hold that.
 figure: HANG_ACTIVE
+video: PZhLi0fknYg
 cue: Your body rises a few centimeters when you pull your shoulders down. That's the move.
 variation: Flexed-arm hang | 10-30 | Jump or step up so your chin is over the bar, and hold it there.
 figure: HANG_FLEXED
+video: ulECys1YqvQ
 
 @exercise PULLUP
 title: Pull-up
@@ -145,15 +165,19 @@ cue: Start each rep by pulling your shoulders down, then drive your elbows down 
 cue: Lower all the way to straight arms under control. No swinging or kicking.
 variation: Scapular pull-up | 6-12 | Hang with straight arms and only pull your shoulders down and back, then relax. Small movement.
 figure: HANG_ACTIVE
+video: -ZIpSoTRsuE
 variation: Negative pull-up | 3-6 | Step up on a chair so your chin is over the bar, then lower yourself as slowly as you can, about 5 seconds.
 figure: PULLUP_NEGATIVE
+video: gbPURTSxQLY
 cue: Step back up for each rep. Don't jump into the next one.
 tempo: Down 5, Step up 3
 variation: Pull-up | 2-8 | Full pull-ups from a dead hang until your chin is over the bar.
 figure: PULLUP
+video: 9yVGh3XbJ34
 cue: Can't get one more full rep? Finish the set with slow negatives and log the full reps only.
 variation: Slow pull-up | 3-8 | 2 seconds up, a short pause with your chin over the bar, 3 seconds down.
 figure: PULLUP_SLOW
+video: bU6b3VRgtxo
 tempo: Up 2, Hold 1, Down 3
 
 @exercise CHINUP
@@ -172,11 +196,14 @@ cue: Pull your chest toward the bar, elbows close to your sides. Biceps work har
 cue: Lower all the way to straight arms under control.
 variation: Negative chin-up | 3-6 | Step up on a chair with your chin over the bar, then lower yourself in about 5 seconds.
 figure: CHINUP_NEGATIVE
+video: Dx740NIKX94
 tempo: Down 5, Step up 3
 variation: Chin-up | 2-8 | Full chin-ups from a dead hang.
 figure: CHINUP
+video: r4PGhnfiEdU
 variation: Slow chin-up | 3-8 | 2 seconds up, a short pause at the top, 3 seconds down.
 figure: CHINUP_SLOW
+video: o_u2GpQ7L-I
 tempo: Up 2, Hold 1, Down 3
 
 @exercise TOWEL_ROW
@@ -196,13 +223,17 @@ cue: Pull your chest toward the door, squeezing your shoulder blades together, t
 cue: Check that the door is closed and latched, and pull on its handle side only if it opens away from you.
 variation: Upright towel row | 8-15 | Lean back only a little. Walk your feet back to make it easier.
 figure: ROW_UPRIGHT
+video: k6-O5jq1Lzs
 variation: Towel row | 8-15 | Walk your feet closer to the door so you lean back further.
 figure: ROW
+video: k6-O5jq1Lzs
 variation: Slow towel row | 8-15 | Lean back as far as you control. Pause 2 seconds at the top of each rep.
 figure: ROW_SLOW
+video: k6-O5jq1Lzs
 tempo: Pull 1, Hold 2, Down 2
 variation: One-arm towel row | 5-10 | Hold both towel ends in one hand, other hand on your chest. | each
 figure: ROW_ONE_ARM
+video: xBo_aiIcVoI
 
 // ───────────────────────────── LEGS ─────────────────────────────
 
@@ -221,15 +252,20 @@ cue: Sit back and down, knees pointing the same way as your toes. Keep your heel
 cue: Chest up, back neutral. Go as deep as you can while your heels stay down and your back stays straight.
 variation: Chair squat | 10-20 | Sit down to a chair, touch lightly without resting, and stand up.
 figure: CHAIR_SQUAT
+video: GxT863X9A4Q
 variation: Squat | 12-25 | Bodyweight squat, thighs at least parallel to the floor.
 figure: SQUAT
+video: ZLJBfYF_oO0
 variation: Pause squat | 10-20 | Hold the bottom position 3 seconds on every rep.
 figure: SQUAT_PAUSE
+video: qaRMEoHibfU
 tempo: Down 2, Hold 3, Up 1
 variation: Cossack squat | 3-6 | Very wide stance. Sit down over one leg while the other stays straight, toes up, then shift across to the other leg. | alternate
 figure: COSSACK
+video: d4IPCXI8GQc
 variation: Assisted pistol squat | 3-8 | On one leg, holding the door frame lightly. Sit back to a low chair. | each
 figure: PISTOL
+video: d4Okl_f23zw
 
 @exercise SPLIT_SQUAT
 title: Split squat
@@ -247,13 +283,17 @@ cue: Lower straight down until your back knee almost touches the floor. Torso up
 cue: Front knee follows the toes. Push up through the front heel.
 variation: Supported split squat | 8-15 | Hold a wall or chair for balance.
 figure: SPLIT_SUPPORTED
+video: vUikQQsXCbg
 variation: Split squat | 8-15 | No support.
 figure: SPLIT
+video: 4aqrcebiFZo
 variation: Bulgarian split squat | 6-12 | Back foot on a chair or couch behind you.
 figure: BULGARIAN
+video: 4-qkLYDckys
 cue: Hop your front foot forward if your front knee travels far past your toes.
 variation: Slow Bulgarian split squat | 6-12 | Back foot raised, 3 seconds down every rep.
 figure: BULGARIAN_SLOW
+video: 4-qkLYDckys
 tempo: Down 3, Up 1
 
 @exercise GLUTE_BRIDGE
@@ -271,10 +311,13 @@ cue: Push through your heels and lift your hips until your body is straight from
 cue: Squeeze your glutes at the top for a second. Don't arch your lower back.
 variation: Glute bridge | 12-25 | Both feet on the floor.
 figure: BRIDGE
+video: KI6fjDqGZh4
 variation: Single-leg glute bridge | 8-15 | One foot on the floor, the other leg straight up or held to your chest. | each
 figure: BRIDGE_ONE_LEG
+video: 2kuTPuTBVvI
 variation: Single-leg hip thrust | 8-15 | Shoulders on the couch or a chair, one foot on the floor. | each
 figure: HIP_THRUST
+video: AoECibE-pbM
 
 @exercise CALF_RAISE
 title: Calf raise
@@ -290,10 +333,13 @@ cue: Rise all the way up onto the balls of your feet, pause, then lower slowly.
 cue: Hold a wall or door frame lightly for balance only.
 variation: Calf raise | 15-30 | Both feet, on flat ground.
 figure: CALF
+video: Uyg2QR1WAq8
 variation: Calf raise on a step | 12-25 | Balls of your feet on a step, heels lower below the step at the bottom.
 figure: CALF_STEP
+video: LeCepiMzTMI
 variation: Single-leg calf raise | 10-20 | One foot on the step. | each
 figure: CALF_ONE_LEG
+video: d6Cv1qKF_Jk
 
 @exercise STEP_UP
 title: Step-up
@@ -312,10 +358,13 @@ cue: Don't push off with the back foot: let it hang and just tap the step at the
 cue: Lower slowly back down with the same leg.
 variation: Low step-up | 10-15 | A stair or step about knee-low.
 figure: STEPUP_LOW
+video: 3M44CS_O00U
 variation: High step-up | 8-15 | A chair or bench about knee height.
 figure: STEPUP
+video: aajhW7DD1EA
 variation: Slow high step-up | 8-12 | Knee-high step, 3 seconds on the way down.
 figure: STEPUP_SLOW
+video: aajhW7DD1EA
 tempo: Up 1, Down 3
 
 // ───────────────────────────── CORE ─────────────────────────────
@@ -335,12 +384,16 @@ cue: Squeeze your glutes and pull your belly button in. Don't let your hips sag 
 cue: Breathe normally throughout.
 variation: Knee plank | 20-45 | Knees on the floor instead of feet.
 figure: KNEE_PLANK
+video: Q2MbIzmkcho
 variation: Plank | 20-60 | On forearms and toes.
 figure: PLANK_HOLD
+video: mH5Sfb_KTGg
 variation: Long-lever plank | 20-45 | Elbows a hand's length further forward than your shoulders.
 figure: LONG_PLANK
+video: KOUWKDs5iWQ
 variation: Plank with leg lift | 20-45 | Lift one foot a few centimeters, swapping every 5 seconds, hips level.
 figure: PLANK_LEG_LIFT
+video: -sFWKKshaRI
 
 @exercise SIDE_PLANK
 title: Side plank
@@ -357,10 +410,13 @@ cue: Elbow right under your shoulder. Body in a straight line from head to feet.
 cue: Push your hips up and slightly forward. Don't let them drop toward the floor.
 variation: Knee side plank | 15-40 | Knees bent and on the floor.
 figure: KNEE_SIDEPLANK
+video: _v81UlCAbII
 variation: Side plank | 15-45 | Feet stacked, or one in front of the other for balance.
 figure: SIDEPLANK
+video: 44ND4bOB-T0
 variation: Side plank with top leg raised | 15-30 | Lift the top leg a little and keep it up for the whole hold. Lower it only when the time is up, then switch sides.
 figure: SIDEPLANK_LEG
+video: DyEBBcz0EYI
 cue: One lift per side: the leg stays up for the full target time, no up-and-down reps.
 
 @exercise DEAD_BUG
@@ -379,11 +435,14 @@ cue: Press your lower back into the floor and keep it there the whole time.
 cue: Slowly extend the opposite arm and leg toward the floor, return, and switch to the other pair.
 variation: Dead bug | 4-8 | Opposite arm and leg, slow and controlled.
 figure: DEADBUG
+video: g_BYB0R-4Ws
 variation: Slow dead bug | 4-8 | Take 3 seconds to extend, breathe out fully as you do.
 figure: DEADBUG_SLOW
+video: g_BYB0R-4Ws
 tempo: Reach 3, Back 2
 variation: Straight-leg dead bug | 4-7 | Legs start straight up toward the ceiling.
 figure: DEADBUG_STRAIGHT
+video: lWStFZOwfUE
 
 @exercise BIRD_DOG
 title: Bird dog
@@ -401,11 +460,14 @@ cue: Reach one arm forward and the opposite leg back until both are level with y
 cue: Hips stay square to the floor. Hold 2 seconds, return, and switch to the other pair.
 variation: Bird dog | 4-8 | Slow, with a 2-second hold.
 figure: BIRDDOG
+video: KA0ekfSePrQ
 tempo: Reach 1, Hold 2, Back 1
 variation: Bird dog with elbow-to-knee | 4-7 | After the reach, bring elbow and knee together under your body, then reach again.
 figure: BIRDDOG_CRUNCH
+video: sQ4obp07Kt0
 variation: Superman | 8-15 | Lie face down and lift your arms, chest and legs a little off the floor. Hold 2 seconds. | none
 figure: SUPERMAN
+video: z6PJMT2y8GQ
 cues: own
 cue: Lie face down, arms stretched forward, legs straight and a little apart.
 cue: Squeeze your glutes and lift arms, chest and legs together, only a few centimeters. Look at the floor, neck long.
@@ -427,15 +489,19 @@ cue: Hang with your shoulders pulled down a little, not shrugged up to your ears
 cue: Raise your knees by curling your pelvis up, not by swinging. Lower slowly.
 variation: Lying knee tuck | 10-20 | On your back, hands by your sides. Bring your knees to your chest and lift your hips slightly.
 figure: LYING_TUCK
+video: YvGTSF_jdus
 cues: own
 cue: Lower back pressed into the floor, hands flat by your sides.
 cue: Curl your knees to your chest by rolling your pelvis up, not by swinging. Lower slowly until your feet almost touch the floor.
 variation: Hanging knee raise | 6-15 | From the bar, knees up to hip height.
 figure: KNEERAISE
+video: p9hhX_Sx5v0
 variation: Hanging knee-to-chest | 6-12 | Knees all the way up toward your chest, curling your pelvis.
 figure: KNEE_TO_CHEST
+video: HD8PG3_MpVM
 variation: Hanging leg raise | 5-12 | Straight legs up to hip height.
 figure: LEG_RAISE
+video: -LHetdLNhjI
 
 // ───────────────────────────── CONDITIONING ─────────────────────────────
 
@@ -453,12 +519,15 @@ cue: On hands and feet, knees bent and hovering a few centimeters above the grou
 cue: Back flat and hips low, about level with your shoulders.
 variation: Bear hold | 15-40 | Hold the position without moving.
 figure: BEAR_HOLD
+video: ouIxFZSTBhc
 cue: Hands under shoulders, knees under hips. Breathe and keep the knees hovering the whole time.
 variation: Bear crawl | 15-45 | Crawl forward and back.
 figure: BEAR
+video: Gb2e9edK8a4
 cue: Move the opposite hand and foot together, small steps. On grass if you can.
 variation: Lateral bear crawl | 15-45 | Crawl sideways, both directions.
 figure: BEAR_LATERAL
+video: _k_8ObQixa8
 cue: Step hand and foot on the same side out, then bring the other pair in. Small steps, hips level.
 
 // ───────────────────────────── FLEXIBILITY ─────────────────────────────
@@ -482,8 +551,10 @@ cue: Cat: breathe out, round your back up and tuck your tailbone and chin. Cow: 
 cue: Move slowly from your pelvis, one vertebra at a time. No pain in the lower back.
 variation: Cat-cow | 30-60 | Flow between cat and cow, about 4 seconds each way.
 figure: FX_CATCOW
+video: 1Y0YjXS9sKI
 variation: Slow cat-cow | 40-90 | About 5 seconds each way, with a short pause at the rounded and the arched end.
 figure: FX_CATCOW_SLOW
+video: 1Y0YjXS9sKI
 
 @exercise FORWARD_FOLD
 title: Forward fold
@@ -499,8 +570,10 @@ cue: Fold from the hips, not by rounding the back first. Let the head hang.
 cue: Breathe out and sink a little more with each breath. A stretch, never a sharp pull behind the knee.
 variation: Standing forward fold | 30-60 | Feet hip-width, knees soft. Hinge forward and let your hands hang toward the floor.
 figure: FX_FOLD
+video: 7p_ksNQIeuY
 variation: Seated forward fold | 30-60 | Sit with your legs straight out. Reach for your shins or toes, chest toward your thighs.
 figure: FX_FOLD_SEATED
+video: oJX8EKF3TqM
 
 @exercise HIP_FLEXOR
 title: Hip flexor stretch
@@ -519,8 +592,10 @@ cue: Tuck your tailbone under and squeeze the glute of the back leg, then shift 
 cue: Keep the lower back from arching: ribs down.
 variation: Half-kneeling hip flexor stretch | 30-60 | Hands on your hips or the front knee.
 figure: FX_HIPFLEX
+video: qWMXPKLFF2A
 variation: Hip flexor stretch with a reach | 30-60 | Raise the arm on the kneeling side overhead and lean a little away from it.
 figure: FX_HIPFLEX_REACH
+video: KyoK4Rf6_bE
 
 @exercise CHEST_OPENER
 title: Chest opener
@@ -536,8 +611,10 @@ cue: Shoulders back and down, away from your ears.
 cue: Breathe into your chest. Ease off if anything tingles down the arms.
 variation: Hands clasped behind the back | 30-60 | Stand tall, clasp your hands behind you and lift them gently away from your back.
 figure: FX_CHEST
+video: EswbusODZ7o
 variation: Puppy pose | 30-60 | On hands and knees, walk your hands forward and let your chest sink toward the floor, hips above the knees.
 figure: FX_PUPPY
+video: szi5tN8NpKY
 
 @exercise HIP_OPENER
 title: Hip opener
@@ -555,8 +632,10 @@ cue: Keep the knee comfortable: the stretch is deep in the hip and buttock, not 
 cue: Keep your back long and breathe slowly.
 variation: Lying figure-4 | 30-60 | On your back, cross one ankle over the other knee and pull that thigh toward you.
 figure: FX_FIGURE4
+video: -g0nuyTHMrI
 variation: Pigeon | 30-60 | Front shin across in front of you, back leg straight behind. Hands on the floor, then lower your chest when you can.
 figure: FX_PIGEON
+video: zuYbjkuKLKY
 
 @exercise SIDE_BEND
 title: Side bend
@@ -573,8 +652,10 @@ cue: Feet a little apart. Lean straight to the side, not forward or back.
 cue: Reach long through the fingers and breathe into the stretched side.
 variation: Standing side bend, one arm | 30-60 | One arm overhead, lean away from it.
 figure: FX_SIDEBEND
+video: 6ybJI7jsAK4
 variation: Standing side bend, both arms | 30-60 | Both arms overhead, hold one wrist with the other hand and lean toward that side.
 figure: FX_SIDEBEND_BOTH
+video: y4WOWce78TY
 
 @exercise KNEES_TO_CHEST
 title: Knees to chest
@@ -591,8 +672,10 @@ cue: Let the lower back relax into the floor (or the hips toward the heels) with
 cue: Gentle: this is a release for the lower back, not a strain.
 variation: Knees to chest | 30-60 | On your back, hug both knees in toward your chest. Rock a little side to side if it feels good.
 figure: FX_KNEES_CHEST
+video: pdHI2840rEM
 variation: Child's pose | 30-60 | Kneel, sit your hips back toward your heels and lay your arms long in front, forehead down.
 figure: FX_CHILD
+video: 3ccamYgDXHI
 
 @exercise THREAD_NEEDLE
 title: Thread the needle
@@ -609,8 +692,10 @@ cue: On hands and knees, hips stay over the knees: the turn comes from the upper
 cue: Follow your hand with your eyes and breathe out as you turn.
 variation: Open book | 30-60 | Reach one arm up to the ceiling, turning your chest open, and hold.
 figure: FX_THREAD_OPEN
+video: snzLuyYgbVI
 variation: Thread the needle | 30-60 | Slide one arm under the other along the floor and rest that shoulder and ear down.
 figure: FX_THREAD
+video: oAQ_qycUj5o
 
 @exercise LYING_TWIST
 title: Lying twist
@@ -628,8 +713,10 @@ cue: Arms out on the floor, shoulders stay down. Turn your head away from your k
 cue: Only go as far as your shoulders stay flat. Breathe into the twist.
 variation: Knee drop | 30-60 | On your back, knees bent and feet on the floor. Lower both knees to one side.
 figure: FX_TWIST_KNEES
+video: _LmIrbcutvI
 variation: Cross-over twist | 30-60 | One leg long, pull the other knee across your body with the opposite hand.
 figure: FX_TWIST
+video: 1CorCS9-izg
 
 @exercise CALF_STRETCH
 title: Calf stretch
@@ -646,8 +733,10 @@ cue: Hands on a wall, one foot back, its heel pressed into the floor and toes po
 cue: Lean in slowly until you feel the calf, not the Achilles tendon.
 variation: Straight-knee calf stretch | 30-60 | Back knee straight.
 figure: FX_CALF
+video: osYF1clbyMs
 variation: Bent-knee calf stretch | 30-60 | Bend the back knee a little, heel still down. You'll feel it lower, near the ankle.
 figure: FX_CALF_BENT
+video: SFHq1ygbmsA
 
 @exercise DEEP_SQUAT
 title: Deep squat hold
@@ -664,8 +753,10 @@ cue: Feet a little wider than hips, toes turned out. Heels down if you can (a fo
 cue: Chest up and relax down into the bottom. Breathe, and let your hips and lower back open.
 variation: Deep squat hold | 30-60 | Hands together at your chest, elbows gently pushing your knees out.
 figure: FX_DEEP_SQUAT
+video: YGF4RmUojAs
 variation: Deep squat, arms overhead | 30-60 | Same, with both arms reaching up.
 figure: FX_DEEP_SQUAT_ARMS
+video: HocpGTuvymM
 
 // ───────────────────────────── WARM-UP ─────────────────────────────
 

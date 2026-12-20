@@ -61,7 +61,12 @@ data class Variation(
     val ownCues: Boolean = false,
     /** For a slow variation, the timing of one rep, which the workout counts out loud (see [Tempo]). */
     val tempo: List<TempoPhase> = emptyList(),
-)
+    /** The YouTube id of a video that shows this variation (Daniel, 2026-12-14: a demo for every exercise). */
+    val video: String? = null,
+) {
+    /** The link the exercise page and the workout open, or null when there is no video. */
+    val videoUrl: String? get() = video?.let { "https://www.youtube.com/watch?v=$it" }
+}
 
 /** One part of a slow rep: [word] is said as it starts ("Down"), and it lasts [seconds]. */
 data class TempoPhase(val word: String, val seconds: Int)
@@ -308,9 +313,12 @@ class Figure(
  * A variation can end with "| each", "| alternate" or "| none" when it differs from its exercise, and
  * a "figure:" line after a variation gives that variation its own stick figure. "cues: own" after a
  * variation means its cues replace the exercise's, for a variation that is a different movement.
- * "tempo: Down 3, Hold 1, Up 1" after a variation of reps times each rep; the workout counts it out. Lines starting with "//" and blank lines are ignored.
+ * "tempo: Down 3, Hold 1, Up 1" after a variation of reps times each rep; the workout counts it out.
+ * "video: <YouTube id>" after a variation links a video that demonstrates it (the 11 characters after "v="). Lines starting with "//" and blank lines are ignored.
  */
 object LibraryParser {
+    private val VIDEO_ID = Regex("[A-Za-z0-9_-]{11}")
+
     private fun muscles(id: String, text: String): List<Muscle> =
         text.split(" ", ",").map { it.trim() }.filter { it.isNotEmpty() }.map { name ->
             Muscle.entries.firstOrNull { it.name.equals(name, ignoreCase = true) } ?: error("Exercise $id: unknown muscle $name")
@@ -335,14 +343,14 @@ object LibraryParser {
         val fields = mutableMapOf<String, String>()
         val cues = mutableListOf<String>()
         val variations = mutableListOf<Variation>()
-        var varName = ""; var varMin = 0; var varMax = 0; var varHow = ""; var varSides: Sides? = null; var varFigure: String? = null; var varOwnCues = false; var varTempo = emptyList<TempoPhase>()
+        var varName = ""; var varMin = 0; var varMax = 0; var varHow = ""; var varSides: Sides? = null; var varFigure: String? = null; var varOwnCues = false; var varTempo = emptyList<TempoPhase>(); var varVideo: String? = null
         val varCues = mutableListOf<String>()
         var inVariation = false
 
         fun flushVariation() {
             if (!inVariation) return
-            variations += Variation(varName, varMin, varMax, varHow, varCues.toList(), varSides, varFigure, varOwnCues, varTempo)
-            varCues.clear(); varFigure = null; varOwnCues = false; varTempo = emptyList(); inVariation = false
+            variations += Variation(varName, varMin, varMax, varHow, varCues.toList(), varSides, varFigure, varOwnCues, varTempo, varVideo)
+            varCues.clear(); varFigure = null; varOwnCues = false; varTempo = emptyList(); varVideo = null; inVariation = false
         }
 
         fun flushExercise() {
@@ -417,6 +425,11 @@ object LibraryParser {
                 inVariation && line.startsWith("figure:") -> varFigure = line.substringAfter(":").trim()
                 inVariation && line == "cues: own" -> varOwnCues = true
                 inVariation && line.startsWith("tempo:") -> varTempo = runCatching { Tempo.parse(line.substringAfter(":")) }.getOrElse { fail(it.message ?: "bad tempo") }
+                inVariation && line.startsWith("video:") -> {
+                    val video = line.substringAfter(":").trim()
+                    if (!VIDEO_ID.matches(video)) fail("video needs a YouTube id, the 11 characters after v=")
+                    varVideo = video
+                }
                 line.startsWith("cue:") -> (if (inVariation) varCues else cues) += line.substringAfter(":").trim()
                 line.contains(":") -> {
                     val key = line.substringBefore(":").trim()

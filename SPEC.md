@@ -79,6 +79,7 @@ this file disagree, one of them is a bug: ask Daniel which.
   don't change and their muscles stay due. A workout left part-done and not continued that day is
   finished as it stood the next time the app opens.
 - Music from any app gets quieter while the app speaks; the workout screen has YouTube Music controls.
+- "Watch on YouTube" under the instructions opens a video that demonstrates the current variation.
 
 ## Screens
 
@@ -86,6 +87,9 @@ this file disagree, one of them is a bug: ask Daniel which.
   plan), the weekly weigh-in card.
 - Exercise page: the form description right under the figure. The level changes only through the
   Save/Cancel window opened from the Level line.
+- Every variation has a YouTube demo video (Daniel, 2026-12-14): "Watch on YouTube" for the variation
+  shown, and a "Video" link beside each variation in the ladder. The ids are `video:` lines in
+  `exercises.txt`; Daniel checks new links before they go in.
 - My progress: an interactive body map (tap a muscle to light its row, and back), the muscle-by-day
   table (cells show exercise figures and open the exercise), past workouts with edit and delete, the
   weight chart.
