@@ -22,6 +22,8 @@ data class ExerciseState(
     val times: Int = 0,
     /** Logs in a row rated hard or skipped. */
     val struggles: Int = 0,
+    /** OK logs in a row at the full target since the target last went up (see [Progression.OKS_TO_RAISE]). */
+    val oks: Int = 0,
 )
 
 /** A level set by hand: where an exercise not started yet will start. */
@@ -266,6 +268,9 @@ object Levels {
 
 object Progression {
 
+    /** OK logs in a row at the full target it takes to raise the target one step (Daniel, 2026-12-17). */
+    const val OKS_TO_RAISE = 5
+
     fun small(ex: Exercise) = if (ex.measure == Measure.REPS) 1 else 5
     fun big(ex: Exercise) = if (ex.measure == Measure.REPS) 2 else 10
 
@@ -288,7 +293,8 @@ object Progression {
     }
 
     /**
-     * The next state after a log. Easy moves the target up two steps, OK one step, hard keeps it,
+     * The next state after a log. Easy moves the target up two steps, the 5th OK in a row one step
+     * (an OK before that keeps it), hard keeps it,
      * and a missed target or a skip moves it down. Past the top of a variation's range the next
      * variation starts at its bottom; below the bottom the previous variation resumes near its top.
      */
@@ -299,12 +305,15 @@ object Progression {
         val struggles = if (effort == Effort.HARD || effort == Effort.SKIPPED) s.struggles + 1 else 0
         // Already struggling (the last log was hard or skipped) before this one.
         val struggledBefore = s.struggles >= 1
+        // OKs at the full target count up; the 5th in a row raises the target and starts the count again.
+        val oks = if (effort == Effort.OK && hit) s.oks + 1 else 0
+        val okRaise = oks >= OKS_TO_RAISE
 
         var variation = s.variation
         var target = when (effort) {
             Effort.SKIPPED -> s.target - big(ex)
             Effort.HARD -> if (hit) s.target else achieved
-            Effort.OK -> if (hit) maxOf(s.target + small(ex), achieved) else achieved
+            Effort.OK -> if (!hit) achieved else if (okRaise) maxOf(s.target + small(ex), achieved) else maxOf(s.target, achieved)
             Effort.EASY -> if (hit) maxOf(s.target + big(ex), achieved + small(ex)) else maxOf(s.target, achieved)
         }
         // Two hard sessions in a row: ease off a step even if the target was reached, but not below
@@ -336,6 +345,7 @@ object Progression {
             lastDone = if (effort == Effort.SKIPPED) s.lastDone else today,
             times = s.times + 1,
             struggles = struggles,
+            oks = if (okRaise || target != s.target || variation != s.variation) 0 else oks,
         )
     }
 

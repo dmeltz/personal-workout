@@ -701,11 +701,15 @@ def knee_plank():
 figure("KNEE_PLANK", [knee_plank()], ["side", "threeq"], props=[mat()])
 
 def long_plank():
-    p = plank_line(11)
+    # On the forearms, elbows about a hand's length ahead of the shoulders: the shoulders sit lower
+    # than in a plain plank, so the upper arm slopes forward to an elbow on the floor and the forearm
+    # lies flat (it had looked like straight arms on the hands, Daniel's report 2026-12-20).
+    p = plank_line(9)
     s = dict(pitch=p, legL=fk(0, 2, 0), legR=fk(0, 2, 0), feet="shin", anchor=("toL", (0, 0, -40), "yz"), head=10)
     j = build(s).joints()
-    s["armL"] = ik((4, 0, j["shL"][2] + 22), (0.1, -1, 0.3))
-    s["armR"] = ik((-4, 0, j["shR"][2] + 22), (-0.1, -1, 0.3))
+    reach = math.sqrt(UPPER ** 2 - j["shL"][1] ** 2) + FORE
+    s["armL"] = ik((4, 0, j["shL"][2] + reach), (0.1, -1, 0))
+    s["armR"] = ik((-4, 0, j["shR"][2] + reach), (-0.1, -1, 0))
     return s
 figure("LONG_PLANK", [long_plank()], ["side", "threeq"], props=[mat()])
 

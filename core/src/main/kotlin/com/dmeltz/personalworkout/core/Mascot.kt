@@ -90,6 +90,7 @@ object Mascot {
             }
             else -> when (effort) {
                 Effort.HARD -> pick(listOf("Hard is fine. We'll hold here until it feels OK: $next.", "Well fought. Same target next time: $next."), seed)
+                Effort.OK -> "${okCount(after)} Same target next time: $next."
                 else -> "Same target next time: $next."
             }
         }
@@ -108,6 +109,7 @@ object Mascot {
             now.variation > last.variationIndex -> "You topped the range last time, so today moves up to $name: $dose."
             now.variation < last.variationIndex -> "Last time was too much, so today steps back to $name: $dose."
             Progression.atTop(ex, now) -> "You're at the top of this ladder: $dose. Time to decide with Claude what comes next."
+            now.target > last.target && last.effort == Effort.OK && last.done.minOrNull() == last.target -> "${Progression.OKS_TO_RAISE} OKs in a row, so today's target goes up: $dose."
             now.target > last.target -> "It felt ${effortWord(last.effort)} last time, so today's target goes up: $dose."
             now.target < last.target -> when (last.effort) {
                 Effort.SKIPPED -> "You skipped it last time, so today is easier: $dose."
@@ -115,9 +117,14 @@ object Mascot {
                 else -> "Last time you did less than the target, so today matches what you did: $dose."
             }
             last.effort == Effort.HARD -> "It felt hard last time, so the target holds: $dose."
+            last.effort == Effort.OK && now.oks > 0 -> "${okCount(now)} Same target today: $dose."
             else -> "Same target as last time: $dose."
         }
     }
+
+    /** "OK 2 of 5 in a row; the 5th moves the target up." */
+    fun okCount(s: ExerciseState): String =
+        "OK ${s.oks} of ${Progression.OKS_TO_RAISE} in a row; the ${Progression.OKS_TO_RAISE}th moves the target up."
 
     private fun effortWord(e: Effort) = when (e) {
         Effort.EASY -> "easy"

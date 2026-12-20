@@ -30,6 +30,16 @@ object History {
         return state.copy(sessionDays = if (done) (state.sessionDays + day).distinct().sorted() else state.sessionDays - day)
     }
 
+    /**
+     * OK logs in a row at the full target that kept it the same, counted back from the newest of
+     * [records] (one exercise's logs): the count [ExerciseState.oks] keeps.
+     */
+    fun okStreak(records: List<WorkoutRecord>): Int =
+        records.sortedByDescending { it.timestamp }.takeWhile {
+            it.effort == Effort.OK && it.done.isNotEmpty() && it.done.min() >= it.target &&
+                it.nextTarget == it.target && it.nextVariation == it.variation
+        }.size
+
     /** The exercise's state just before [r] was logged, as far as the log tells. */
     private fun before(ex: Exercise, s: ExerciseState, records: List<WorkoutRecord>, r: WorkoutRecord): ExerciseState {
         // The last day it was really done before [r]: skips don't count (see [ExerciseState.lastDone]).
@@ -42,6 +52,7 @@ object History {
             lastDone = previous?.day ?: -1,
             times = (s.times - 1).coerceAtLeast(0),
             struggles = if (struggled) (s.struggles - 1).coerceAtLeast(0) else 0,
+            oks = okStreak(records.filter { it.exerciseId == ex.id && it.timestamp < r.timestamp }),
         )
     }
 

@@ -334,12 +334,15 @@ cue: Hold a wall or door frame lightly for balance only.
 variation: Calf raise | 15-30 | Both feet, on flat ground.
 figure: CALF
 video: Uyg2QR1WAq8
+tempo: Up 1, Hold 1, Down 2
 variation: Calf raise on a step | 12-25 | Balls of your feet on a step, heels lower below the step at the bottom.
 figure: CALF_STEP
 video: LeCepiMzTMI
+tempo: Up 1, Hold 1, Down 2
 variation: Single-leg calf raise | 10-20 | One foot on the step. | each
 figure: CALF_ONE_LEG
 video: d6Cv1qKF_Jk
+tempo: Up 1, Hold 1, Down 2
 
 @exercise STEP_UP
 title: Step-up
