@@ -4,8 +4,10 @@ import java.io.File
 import java.time.LocalDate
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlin.test.assertFails
 import kotlin.test.assertFalse
 import kotlin.test.assertNotNull
+import kotlin.test.assertNull
 import kotlin.test.assertTrue
 
 class CoreTest {
@@ -36,6 +38,8 @@ class CoreTest {
         for (e in library.exercises) for (i in e.variations.indices) {
             assertNotNull(e.variations[i].figure, "${e.id} variation ${i + 1} has its own figure")
             assertEquals(2, Figures.views(e.figureAt(i)).size, "${e.id} variation ${i + 1}: ${e.figureAt(i)} has two views")
+            // Daniel, 2026-12-14: every exercise links a YouTube video that shows it.
+            assertNotNull(e.variations[i].videoUrl, "${e.id} variation ${i + 1} has a video")
         }
         for ((name, f) in Figures.all) {
             assertTrue(f.frames.isNotEmpty(), name)
@@ -485,5 +489,14 @@ class YogaTest {
         assertEquals(List(Library.YOGA_ROUNDS) { listOf("YG_SUN", "YG_DOG", "YG_COBRA") }.flatten(), flow.map { it.figure })
         assertEquals(flow, library.yogaFor(20_001L))
         assertEquals(library.warmup + flow, library.warmupFor(20_000L))
+    }
+
+    @Test fun videoLinksAreYouTubeIds() {
+        val v = library.exercises.first { it.id == "PUSHUP" }.variation(1)
+        assertEquals("https://www.youtube.com/watch?v=zF0jbubK_jU", v.videoUrl)
+        val text = "@exercise X\ntitle: X\ngroup: push\nmeasure: reps\nsets: 2\nrest: 60\nfigure: PUSHUP\nmuscles: chest |\n" +
+            "variation: X | 5-10 | How.\n"
+        assertNull(LibraryParser.parse(text).exercises.single().variations.single().videoUrl)
+        assertFails { LibraryParser.parse(text + "video: https://youtu.be/zF0jbubK_jU\n") }
     }
 }
