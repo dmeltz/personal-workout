@@ -22,15 +22,16 @@ this file disagree, one of them is a bug: ask Daniel which.
 
 ## Workout shape, in order
 
-1. Warm-up: the joint moves, then the yoga flow: sun reach and fold, downward dog, cobra, 15 s each,
-   3 rounds, the same every day. Yoga is not muscle work.
+1. Warm-up: the yoga flow: sun reach and fold, downward dog, cobra, 15 s each, 3 rounds, the same
+   every day. Yoga is not muscle work. The joint moves that used to come first are off for now
+   (Daniel, 2026-12-20); they stay in exercises.txt and come back with Library.JOINT_MOVES = true.
 2. Strength exercises, at least 3. Round robin across groups, conditioning last. Two exercises that
    mainly work the same muscle may both be in a workout, but never one right after the other when any
    order avoids it (2026-12-14).
 3. Cooldown: 2 stretches for the muscles this workout worked (warm muscles only). A lower back and
    pelvis stretch only breaks ties. One hold each.
 
-- Length: about 12 minutes of exercises plus about 4 minutes of warm-up. Longer is fine when the
+- Length: about 12 minutes of exercises plus about 2 minutes of warm-up. Longer is fine when the
   3-in-10 rule needs it, up to 25 minutes in all, warm-up and cooldown included (2026-12-14). Past
   that, the exercises whose muscles are least overdue wait for the next days.
 

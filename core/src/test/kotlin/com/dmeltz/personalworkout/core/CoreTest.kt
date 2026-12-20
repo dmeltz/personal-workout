@@ -488,7 +488,7 @@ class YogaTest {
         val flow = library.yogaFor(20_000L)
         assertEquals(List(Library.YOGA_ROUNDS) { listOf("YG_SUN", "YG_DOG", "YG_COBRA") }.flatten(), flow.map { it.figure })
         assertEquals(flow, library.yogaFor(20_001L))
-        assertEquals(library.warmup + flow, library.warmupFor(20_000L))
+        assertEquals((if (Library.JOINT_MOVES) library.warmup else emptyList()) + flow, library.warmupFor(20_000L))
     }
 
     @Test fun videoLinksAreYouTubeIds() {
